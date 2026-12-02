@@ -30,6 +30,8 @@ vi.mock('../src/context/uploader-context', async () => {
                 logOut: 'Log out',
                 authenticatePrompt: 'Sign in to {{provider}}',
                 signInWith: 'Sign in with {{provider}}',
+                driveLoadError: "Couldn't load files: {{message}}",
+                popupBlocked: 'Popup blocked',
             },
         }),
         useUploaderSource: () => ({
@@ -228,5 +230,70 @@ describe('ServerModeDriveUploader (vue) - Log out', () => {
                 .map(f => f.key)
                 .sort(),
         ).toEqual(['uploads/f1', 'uploads/f2'])
+    })
+
+    it('a transfer 401 {reauth:true} shows Sign-in without calling window.open after the await', async () => {
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async (url: string) => {
+                if (url.endsWith('/transfer'))
+                    return jsonRes(401, { reauth: true })
+                return jsonRes(200, {
+                    files: [{ id: '1', name: 'a.txt', isFolder: false }],
+                })
+            }),
+        )
+        const open = vi.spyOn(window, 'open').mockReturnValue(null)
+        ctx.setActiveSource = vi.fn()
+        ctx.headerHost = document.createElement('span')
+        const root = document.createElement('div')
+        document.body.appendChild(root)
+
+        app = createApp(ServerModeDriveUploader, { provider: 'google-drive' })
+        app.mount(root)
+
+        await vi.waitFor(() => {
+            expect(
+                root.querySelector('[data-upup-slot="drive-browser-item"]'),
+            ).not.toBeNull()
+        })
+        root.querySelector<HTMLButtonElement>(
+            '[data-upup-slot="drive-browser-item"]',
+        )!.click()
+        await vi.waitFor(() => {
+            const add = Array.from(root.querySelectorAll('button')).find(b =>
+                b.textContent?.includes('Add files'),
+            )
+            expect(add?.disabled).toBe(false)
+        })
+        Array.from(root.querySelectorAll('button'))
+            .find(b => b.textContent?.includes('Add files'))!
+            .click()
+
+        const signIn = await vi.waitFor(() => {
+            const btn = Array.from(root.querySelectorAll('button')).find(b =>
+                b.textContent?.includes('Sign in with Google Drive'),
+            )
+            expect(btn).toBeDefined()
+            return btn!
+        })
+        // The transfer POST was a network wait: no popup may start from it.
+        expect(open).not.toHaveBeenCalled()
+
+        // The click is the only thing that opens it; a blocked popup keeps the
+        // button and says why instead of dead-ending on an error view.
+        signIn.click()
+        expect(open).toHaveBeenCalledTimes(1)
+        await vi.waitFor(() => {
+            expect(
+                root.querySelector('[data-testid="upup-drive-error"]')
+                    ?.textContent,
+            ).toContain('Popup blocked')
+        })
+        expect(
+            Array.from(root.querySelectorAll('button')).some(b =>
+                b.textContent?.includes('Sign in with Google Drive'),
+            ),
+        ).toBe(true)
     })
 })

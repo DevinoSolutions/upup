@@ -12,6 +12,7 @@ export type { ServerModeProvider, ServerDriveFile }
 
 export function useServerModeDrive(provider: ServerModeProvider): {
     state: ServerDriveSnapshot['state']
+    authError: ServerDriveSnapshot['authError']
     folderId: ServerDriveSnapshot['folderId']
     setFolderId: (id: string | undefined) => void
     search: ServerDriveSnapshot['search']
@@ -19,6 +20,7 @@ export function useServerModeDrive(provider: ServerModeProvider): {
     refresh: (opts?: { folderId?: string; search?: string }) => Promise<void>
     transfer: (file: ServerDriveFile) => Promise<ServerDriveTransferResult>
     startAuth: () => void
+    requestReauth: () => void
     signOut: () => Promise<boolean>
     finishTransfers: () => void
 } {
@@ -52,6 +54,7 @@ export function useServerModeDrive(provider: ServerModeProvider): {
 
     return {
         state: snap.state,
+        authError: snap.authError,
         folderId: snap.folderId,
         setFolderId: (id: string | undefined) => {
             controller.setFolderId(id)
@@ -67,6 +70,9 @@ export function useServerModeDrive(provider: ServerModeProvider): {
         transfer: (file: ServerDriveFile) => controller.transfer(file),
         startAuth: () => {
             controller.startAuth()
+        },
+        requestReauth: () => {
+            controller.requestReauth()
         },
         signOut: () => controller.signOut(),
         finishTransfers: () => {

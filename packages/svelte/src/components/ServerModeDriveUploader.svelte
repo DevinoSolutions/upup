@@ -43,11 +43,13 @@ import { cn } from '@useupup/core/internal'
   const resolvedSlot = untrack(() => dataUpupSlot ?? `drive-browser-${provider}`)
   const {
     state,
+    authError,
     search,
     setSearch,
     refresh,
     transfer,
     startAuth,
+    requestReauth,
     signOut,
     finishTransfers,
   } =
@@ -66,6 +68,13 @@ import { cn } from '@useupup/core/internal'
     })
   }
   const Loader = icons.LoaderIcon
+
+  // A blocked sign-in popup leaves the person on the reauth view with the reason.
+  const authFallbackError = derived(authError, ($authError) =>
+    $authError === 'popup-blocked'
+      ? { message: 'Popup blocked', messageKey: 'popupBlocked' as const }
+      : undefined,
+  )
 
   const selected = writable<Set<string>>(new Set())
   const transferring = writable(false)
@@ -119,7 +128,10 @@ import { cn } from '@useupup/core/internal'
       for (const file of $files.filter((f) => $selected.has(f.id))) {
         const result = await transfer(file)
         if (result.status === 'reauth') {
-          startAuth()
+          // Never window.open here: this runs after the transfer's network
+          // wait, so the click's user activation may be gone and the popup
+          // blocked. The reauth view's Sign-in button opens it in a click.
+          requestReauth()
           return
         }
         if (result.status === 'error') {
@@ -147,6 +159,7 @@ import { cn } from '@useupup/core/internal'
   <DriveAuthFallback
     providerName={PROVIDER_LABEL[provider]}
     onRetry={startAuth}
+    error={authFallbackError}
   />
 {:else}
   <SourceViewContainer

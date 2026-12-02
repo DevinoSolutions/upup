@@ -31,6 +31,13 @@ export type ServerDriveTransferResult =
 
 export interface ServerDriveSnapshot {
     state: ServerDriveListState
+    /**
+     * Why the last sign-in attempt left the person on the `reauth` view: the
+     * browser refused the OAuth popup. The views show it next to the Sign-in
+     * button (a retry from a click can still open it). Cleared when the next
+     * attempt opens its popup, or when the next list starts.
+     */
+    authError?: 'popup-blocked' | undefined
     folderId: string | undefined
     search: string
 }
@@ -124,7 +131,7 @@ export class ServerModeDriveController implements ObservableController<ServerDri
         this.abort?.abort()
         const ac = new AbortController()
         this.abort = ac
-        this.setState({ state: { status: 'loading' } })
+        this.setState({ state: { status: 'loading' }, authError: undefined })
 
         const params = new URLSearchParams()
         const nextFolder = opts?.folderId ?? this.snapshot.folderId
@@ -355,14 +362,15 @@ export class ServerModeDriveController implements ObservableController<ServerDri
             'width=600,height=700',
         )
         if (!popup) {
+            // Not a dead end: the reauth view keeps its Sign-in button, whose
+            // click can open the popup, and shows why this attempt did not.
             this.setState({
-                state: {
-                    status: 'error',
-                    message: 'Popup blocked. Allow popups and try again.',
-                },
+                state: { status: 'reauth' },
+                authError: 'popup-blocked',
             })
             return
         }
+        if (this.snapshot.authError) this.setState({ authError: undefined })
         const onMessage = (ev: MessageEvent) => {
             const data = ev.data as
                 { type?: string; provider?: string } | undefined
@@ -386,9 +394,14 @@ export class ServerModeDriveController implements ObservableController<ServerDri
         this.setState({ search: s })
     }
 
-    /** Force the reauth view (used by batch consumers on a transfer 401). */
+    /**
+     * Force the reauth view (used by batch consumers on a transfer 401). Never
+     * opens the OAuth popup: a transfer 401 arrives after a network wait, when
+     * the click's user activation may be gone, so the view's Sign-in button
+     * (a click) is what calls `startAuth()`.
+     */
     requestReauth(): void {
-        this.setState({ state: { status: 'reauth' } })
+        this.setState({ state: { status: 'reauth' }, authError: undefined })
     }
     /** Force the error view (used by batch consumers on a transfer failure). */
     setError(message: string): void {
