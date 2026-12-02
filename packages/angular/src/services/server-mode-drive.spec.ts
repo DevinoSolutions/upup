@@ -65,6 +65,8 @@ function makeStoreMock() {
         translations: signal({
             authenticatePrompt: 'Sign in to {{provider}}',
             signInWith: 'Sign in with {{provider}}',
+            driveLoadError: "Couldn't load files: {{message}}",
+            popupBlocked: 'Popup blocked',
             logOut: 'Log out',
         }),
         uiProps: {
@@ -625,5 +627,85 @@ describe('ServerModeDriveUploaderComponent — Log out', () => {
         await waitFor(() => order.length >= 2)
 
         expect(order).toEqual(['back', 'complete'])
+    })
+})
+
+describe('ServerModeDriveUploaderComponent: transfer 401 {reauth:true} never opens a popup after the await', () => {
+    afterEach(() => {
+        vi.restoreAllMocks()
+        vi.unstubAllGlobals()
+        TestBed.resetTestingModule()
+    })
+
+    it('shows Sign-in without calling window.open; its click opens once and a blocked popup keeps the button', async () => {
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async (url: string) =>
+                url.endsWith('/transfer')
+                    ? new Response(JSON.stringify({ reauth: true }), {
+                          status: 401,
+                          headers: { 'Content-Type': 'application/json' },
+                      })
+                    : new Response(
+                          JSON.stringify({
+                              files: [
+                                  { id: '1', name: 'a.txt', isFolder: false },
+                              ],
+                          }),
+                          {
+                              status: 200,
+                              headers: { 'Content-Type': 'application/json' },
+                          },
+                      ),
+            ),
+        )
+        const open = vi.spyOn(window, 'open').mockReturnValue(null)
+
+        await TestBed.configureTestingModule({
+            imports: [ServerModeDriveUploaderComponent],
+            providers: [{ provide: UpupStore, useValue: makeStoreMock() }],
+        }).compileComponents()
+        const fixture = TestBed.createComponent(
+            ServerModeDriveUploaderComponent,
+        )
+        fixture.componentInstance.provider = 'google-drive'
+        fixture.componentInstance.onBack = () => {}
+        fixture.detectChanges()
+        const svc = fixture.debugElement.injector.get(ServerModeDriveService)
+        await waitFor(() => svc.listState().status === 'ready')
+        fixture.detectChanges()
+
+        const el = fixture.nativeElement as HTMLElement
+        const buttons = () => [...el.querySelectorAll('button')]
+        buttons()
+            .find(
+                b => b.getAttribute('data-upup-slot') === 'drive-browser-item',
+            )!
+            .click()
+        fixture.detectChanges()
+        buttons()
+            .find(b => b.textContent?.includes('Add files'))!
+            .click()
+        await waitFor(() => svc.listState().status === 'reauth')
+        fixture.detectChanges()
+
+        const signIn = buttons().find(b =>
+            b.textContent?.includes('Sign in with Google Drive'),
+        )
+        expect(signIn).toBeDefined()
+        // The transfer POST was a network wait: no popup may start from it.
+        expect(open).not.toHaveBeenCalled()
+
+        signIn!.click()
+        expect(open).toHaveBeenCalledTimes(1)
+        fixture.detectChanges()
+        expect(
+            el.querySelector('[data-testid="upup-drive-error"]')?.textContent,
+        ).toContain('Popup blocked')
+        expect(
+            buttons().some(b =>
+                b.textContent?.includes('Sign in with Google Drive'),
+            ),
+        ).toBe(true)
     })
 })

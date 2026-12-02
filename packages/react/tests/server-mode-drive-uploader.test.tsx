@@ -41,6 +41,7 @@ vi.mock('../src/context/UploaderContext', () => ({
             authenticatePrompt: 'Sign in to {{provider}}',
             signInWith: 'Sign in with {{provider}}',
             driveLoadError: "Couldn't load files: {{message}}",
+            popupBlocked: 'Popup blocked',
         },
     }),
     useUploaderSource: () => ({
@@ -67,6 +68,8 @@ function stubServer(
     opts: {
         logoutStatus?: number
         transferStatus?: number
+        // The server's "reconnect Drive" answer to the transfer POST.
+        transferReauth?: boolean
         // Drive listing; the transfer answers with each file's own key.
         names?: string[]
     } = {},
@@ -79,6 +82,11 @@ function stubServer(
             async (url: string, init?: { method?: string; body?: string }) => {
                 const method = init?.method ?? 'GET'
                 calls.push({ url, method })
+                if (
+                    url.endsWith('/files/google-drive/transfer') &&
+                    opts.transferReauth
+                )
+                    return jsonRes(401, { reauth: true })
                 if (url.endsWith('/files/google-drive/transfer')) {
                     const { fileId, fileName } = JSON.parse(init!.body!) as {
                         fileId: string
@@ -356,5 +364,73 @@ describe('ServerModeDriveUploader (T-6094, T-6093)', () => {
         await findByTestId('upup-drive-error')
 
         expect(done).not.toHaveBeenCalled()
+    })
+
+    describe('transfer 401 {reauth:true} (popup must never open after an await)', () => {
+        // The transfer POST is a network wait: by the time it answers, the
+        // click's transient user activation can be gone, so a window.open here
+        // is blocked. The view must show the Sign-in button instead.
+        const expireActivation = () =>
+            Object.defineProperty(navigator, 'userActivation', {
+                value: { isActive: false, hasBeenActive: true },
+                configurable: true,
+            })
+        afterEach(() => {
+            Reflect.deleteProperty(navigator, 'userActivation')
+        })
+
+        it('does not call window.open after the transfer await; shows Sign-in, whose click opens the popup once', async () => {
+            stubServer({ transferReauth: true })
+            const open = vi.fn((..._args: unknown[]) => ({}))
+            vi.stubGlobal('open', open)
+            expireActivation()
+            const core = new UpupCore({})
+            const { findByText, getByText, findByRole } = render(
+                <Host core={core} />,
+            )
+
+            fireEvent.click(await findByText('report.pdf'))
+            fireEvent.click(getByText(/Add files/))
+
+            const signIn = await findByRole('button', {
+                name: 'Sign in with Google Drive',
+            })
+            expect(open).not.toHaveBeenCalled()
+
+            fireEvent.click(signIn)
+            expect(open).toHaveBeenCalledTimes(1)
+            expect(String(open.mock.calls[0]![0])).toBe(
+                'http://localhost:9999/auth/google-drive',
+            )
+        })
+
+        it('a blocked popup keeps the Sign-in button and shows the popup-blocked text instead of a dead end', async () => {
+            stubServer({ transferReauth: true })
+            const open = vi.fn(() => null)
+            vi.stubGlobal('open', open)
+            expireActivation()
+            const core = new UpupCore({})
+            const { findByText, getByText, findByRole, findByTestId } = render(
+                <Host core={core} />,
+            )
+
+            fireEvent.click(await findByText('report.pdf'))
+            fireEvent.click(getByText(/Add files/))
+            fireEvent.click(
+                await findByRole('button', {
+                    name: 'Sign in with Google Drive',
+                }),
+            )
+
+            expect(
+                (await findByTestId('upup-drive-error')).textContent,
+            ).toContain('Popup blocked')
+            expect(
+                await findByRole('button', {
+                    name: 'Sign in with Google Drive',
+                }),
+            ).not.toBeNull()
+            expect(open).toHaveBeenCalledTimes(1)
+        })
     })
 })

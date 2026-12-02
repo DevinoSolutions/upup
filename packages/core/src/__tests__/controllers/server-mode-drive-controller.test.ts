@@ -223,6 +223,62 @@ describe('ServerModeDriveController', () => {
         expect(fetchSpy).toHaveBeenCalled()
     })
 
+    it('requestReauth() sets the reauth view with no authError', () => {
+        const c = ctrl()
+        c.requestReauth()
+        expect(c.getSnapshot().state).toEqual({ status: 'reauth' })
+        expect(c.getSnapshot().authError).toBeUndefined()
+    })
+
+    it('a startAuth whose window.open returns null ends in reauth + authError, not an error', () => {
+        vi.stubGlobal('window', {
+            open: vi.fn().mockReturnValue(null),
+            addEventListener: vi.fn(),
+            removeEventListener: vi.fn(),
+        })
+        const c = ctrl()
+        c.startAuth()
+        expect(c.getSnapshot().state).toEqual({ status: 'reauth' })
+        expect(c.getSnapshot().authError).toBe('popup-blocked')
+    })
+
+    it('authError clears when the next startAuth opens its popup', () => {
+        const open = vi.fn().mockReturnValueOnce(null).mockReturnValue({})
+        vi.stubGlobal('window', {
+            open,
+            addEventListener: vi.fn(),
+            removeEventListener: vi.fn(),
+        })
+        const c = ctrl()
+        c.startAuth()
+        expect(c.getSnapshot().authError).toBe('popup-blocked')
+        c.startAuth()
+        expect(c.getSnapshot().authError).toBeUndefined()
+    })
+
+    it('authError clears when a later list() starts and lands ready', async () => {
+        vi.stubGlobal('window', {
+            open: vi.fn().mockReturnValue(null),
+            addEventListener: vi.fn(),
+            removeEventListener: vi.fn(),
+        })
+        const files = [{ id: '1', name: 'a', isFolder: false }]
+        vi.stubGlobal(
+            'fetch',
+            vi.fn().mockResolvedValue({
+                status: 200,
+                ok: true,
+                json: async () => ({ files }),
+            }),
+        )
+        const c = ctrl()
+        c.startAuth()
+        expect(c.getSnapshot().authError).toBe('popup-blocked')
+        await c.list()
+        expect(c.getSnapshot().state).toEqual({ status: 'ready', files })
+        expect(c.getSnapshot().authError).toBeUndefined()
+    })
+
     it('destroy aborts an in-flight list and removes the message listener', async () => {
         const removeSpy = vi.fn()
         vi.stubGlobal('window', {

@@ -156,6 +156,11 @@ export function serverModeDriveUploader(
             onRetry: () => {
                 controller.startAuth()
             },
+            // A blocked sign-in popup leaves the person here with the reason.
+            error:
+                snap.authError === 'popup-blocked'
+                    ? { message: 'Popup blocked', messageKey: 'popupBlocked' }
+                    : undefined,
         })
     }
 
@@ -179,7 +184,11 @@ export function serverModeDriveUploader(
             for (const file of files.filter(f => c.selected.has(f.id))) {
                 const result = await controller.transfer(file)
                 if (result.status === 'reauth') {
-                    controller.startAuth()
+                    // Never window.open here: this runs after the transfer's
+                    // network wait, so the click's user activation may be gone
+                    // and the popup blocked. The reauth view's Sign-in button
+                    // opens it inside a click.
+                    controller.requestReauth()
                     return
                 }
                 if (result.status === 'error') {

@@ -40,11 +40,13 @@ const headerExtraHostRef = useSourceViewHeaderExtra()
 const headerExtraHost = computed(() => headerExtraHostRef?.value ?? null)
 const {
     state,
+    authError,
     search,
     setSearch,
     refresh,
     transfer,
     startAuth,
+    requestReauth,
     signOut,
     finishTransfers,
 } =
@@ -72,6 +74,12 @@ const errorText = computed(() => {
           })
         : e.message
 })
+// A blocked sign-in popup leaves the person on the reauth view with the reason.
+const authFallbackError = computed(() =>
+    authError.value === 'popup-blocked'
+        ? { message: 'Popup blocked', messageKey: 'popupBlocked' as const }
+        : undefined,
+)
 const selected = ref<Set<string>>(new Set())
 const transferring = ref(false)
 // Leaving the current listing (folder, search) or the view clears a stale transfer error.
@@ -105,7 +113,10 @@ async function handleTransfer() {
         for (const file of files.value.filter(f => selected.value.has(f.id))) {
             const result = await transfer(file)
             if (result.status === 'reauth') {
-                startAuth()
+                // Never window.open here: this runs after the transfer's network
+                // wait, so the click's user activation may be gone and the popup
+                // blocked. The reauth view's Sign-in button opens it in a click.
+                requestReauth()
                 return
             }
             if (result.status === 'error') {
@@ -134,6 +145,7 @@ function formatBytes(bytes: number): string {
         v-if="state.status === 'reauth'"
         :provider-name="PROVIDER_LABEL[props.provider]"
         :on-retry="startAuth"
+        :error="authFallbackError"
     />
     <SourceViewContainer
         v-else

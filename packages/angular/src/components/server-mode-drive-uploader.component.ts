@@ -9,7 +9,7 @@ import {
     ViewChild,
 } from '@angular/core'
 import { NgComponentOutlet } from '@angular/common'
-import { errorCodeToMessageKey } from '@useupup/core'
+import { errorCodeToMessageKey, type DriveBrowserError } from '@useupup/core'
 import { cn } from '@useupup/core/internal'
 import { UpupStore } from '../upup-store.service'
 import { SourceViewHeaderExtraService } from '../context/source-view-header-extra.service'
@@ -51,6 +51,7 @@ import { SourceViewContainerComponent } from './source-view-container.component'
             <upup-drive-auth-fallback
                 [providerName]="providerLabel"
                 [onRetry]="startAuth"
+                [error]="authFallbackError"
                 [slotName]="slotName"
             />
         } @else {
@@ -269,6 +270,12 @@ export class ServerModeDriveUploaderComponent implements OnInit, OnDestroy {
     readonly startAuth = (): void => {
         this.svc.startAuth()
     }
+
+    /** A blocked sign-in popup leaves the person on the reauth view with the reason. */
+    readonly authFallbackError = (): DriveBrowserError | undefined =>
+        this.svc.authError() === 'popup-blocked'
+            ? { message: 'Popup blocked', messageKey: 'popupBlocked' }
+            : undefined
 
     // ── Computed getters ──────────────────────────────────────────
 
