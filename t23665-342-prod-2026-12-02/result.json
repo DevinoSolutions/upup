@@ -1,0 +1,16 @@
+{
+  "task": "T-23665",
+  "what": "Server-mode drive sign-in after a 6 s network wait (401 {reauth:true}), headed Chromium with the popup blocker ON (Playwright ignoreDefaultArgs --disable-popup-blocking), consumer app installed from the public npm registry (no workspace aliases)",
+  "date": "2026-12-02",
+  "control_3_4_1": {
+    "packages": "@useupup/react@3.4.1 + @useupup/core@3.4.1 from npm",
+    "transfer": { "window_open_after_wait": [{ "t_ms": 6857, "inClickTask": false, "returnedWindow": false }], "drive_error": "Popup blocked. Allow popups and try again.", "signIn_buttons": 0 },
+    "list":     { "window_open_after_wait": [{ "t_ms": 6792, "inClickTask": false, "returnedWindow": false }], "drive_error": "Popup blocked. Allow popups and try again.", "signIn_buttons": 0 }
+  },
+  "fix_3_4_2": {
+    "packages": "@useupup/react@3.4.2 + @useupup/core@3.4.2 from npm",
+    "transfer": { "window_open_after_wait": [], "drive_error": [], "signIn_buttons": 1, "signIn_click": { "t_ms": 8447, "inClickTask": true, "returnedWindow": true } },
+    "list":     { "window_open_after_wait": [], "drive_error": [], "signIn_buttons": 1, "signIn_click": { "t_ms": 8167, "inClickTask": true, "returnedWindow": true } }
+  },
+  "release": { "promotion_pr": 725, "promotion_merge": "caecbf65", "version_pr": 728, "version_merge": "34816315", "publish_run": 46980969220, "npm_all_9_at_3_4_2": "22:18:58Z" }
+}
