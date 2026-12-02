@@ -1,5 +1,14 @@
 # @useupup/vanilla
 
+## 3.4.2
+
+### Patch Changes
+
+- [#724](https://github.com/DevinoSolutions/upup/pull/724) [`585c8dd`](https://github.com/DevinoSolutions/upup/commit/585c8dd1e5177a464a28cb2ce2a8b79ff427f1bf) Thanks [@AminDhouib](https://github.com/AminDhouib)! - Server-mode drive sign-in no longer opens its popup from a stale click. When a transfer or file list answers "sign in again" after a network wait, the drive view shows its Sign-in button instead of calling `window.open` once the click no longer counts, where browsers block the popup (React still opens it straight away while the click's activation is live). A popup that is still blocked now leaves the Sign-in button on screen with a "Popup blocked" message instead of a dead-end error.
+
+- Updated dependencies [[`585c8dd`](https://github.com/DevinoSolutions/upup/commit/585c8dd1e5177a464a28cb2ce2a8b79ff427f1bf)]:
+    - @useupup/core@3.4.2
+
 ## 3.4.1
 
 ### Patch Changes

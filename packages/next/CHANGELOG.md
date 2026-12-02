@@ -1,5 +1,14 @@
 # @useupup/next
 
+## 3.4.2
+
+### Patch Changes
+
+- Updated dependencies [[`585c8dd`](https://github.com/DevinoSolutions/upup/commit/585c8dd1e5177a464a28cb2ce2a8b79ff427f1bf)]:
+    - @useupup/core@3.4.2
+    - @useupup/react@3.4.2
+    - @useupup/server@3.4.2
+
 ## 3.4.1
 
 ### Patch Changes
