@@ -327,8 +327,9 @@ export class ServerModeDriveController implements ObservableController<ServerDri
     }
 
     // Drop THIS user's server-held tokens. True on success, snapshot untouched:
-    // the caller leaves the view (not `requestReauth()`, whose view auto-opens
-    // the OAuth popup). Failure shows the error view and resolves false.
+    // the caller leaves the view (not `requestReauth()`, whose React view
+    // auto-opens the OAuth popup while the click's activation is still live).
+    // Failure shows the error view and resolves false.
     async signOut(): Promise<boolean> {
         const serverUrl = this.deps.serverUrl()
         if (!serverUrl) return false
