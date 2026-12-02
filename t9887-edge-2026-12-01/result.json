@@ -1,0 +1,162 @@
+{
+ "edgeVersion": "Edg/158.0.4370.45",
+ "edgePid": 126636,
+ "launchArgs": [
+  "--remote-debugging-port=9333",
+  "--user-data-dir=C:w\t9887-edgeprofile",
+  "--no-first-run",
+  "--no-default-browser-check",
+  "about:blank"
+ ],
+ "profilePreferences": {
+  "profile": {
+   "default_content_setting_values": {
+    "popups": 2
+   }
+  }
+ },
+ "driver": "raw CDP over one Node 24 WebSocket (no Playwright attached to the measured session); trusted Input.dispatchMouseEvent clicks",
+ "priorPlaywrightFinding": "Under Playwright connectOverCDP the blocker was bypassed (window.open returned a window with no activation); raw CDP blocks it",
+ "negativeControl": {
+  "result": {
+   "ret": false,
+   "ua": false
+  },
+  "popupTargets": 0,
+  "note": "window.open with no click, after 6.5s wait; ret=false means blocked"
+ },
+ "results": [
+  {
+   "site": "useupup.com/#demo",
+   "tile": "Google Drive",
+   "opens": [
+    {
+     "url": "https://accounts.google.com/o/oauth2/v2/auth?gsiwebsdk=gis_attributes&client_id=716672485589-j2junjhv8ui7hmjhgb1sv3l2n0v",
+     "name": "g_auth_token_window_859c9c37c9fbdc49",
+     "inClickTask": false,
+     "dtMs": 515,
+     "returnedWindow": true
+    }
+   ],
+   "popupOpened": true,
+   "popupFinalHost": "accounts.google.com",
+   "popups": [
+    {
+     "targetId": "27188B6C1B82F1808D4F3588F3C4362A",
+     "urlAtCreate": "",
+     "urlAfter4s": "https://accounts.google.com/v3/signin/identifier?opparams=%253Fgislp%253D1%2526ss_domain%253Dhttps%25253A%25252F%25252Fuseupup.com%2526response_mode%253Dform_po",
+     "finalHost": "accounts.google.com",
+     "screenshot": "shots/useupup-googleDrive-popup.png",
+     "urlAtScreenshot": "https://accounts.google.com/v3/signin/identifier?opparams=%253Fgislp%253D1%2526ss_domain%253Dhttps%25253A%25252F%25252Fuseupup.com%2526response_mode%253Dform_po"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "site": "useupup.com/#demo",
+   "tile": "OneDrive",
+   "opens": [
+    {
+     "url": "about:blank",
+     "name": "UpupOneDriveAuth",
+     "inClickTask": true,
+     "dtMs": 54,
+     "returnedWindow": true
+    }
+   ],
+   "popupOpened": true,
+   "popupFinalHost": "login.microsoftonline.com",
+   "popups": [
+    {
+     "targetId": "50F21E8ED4CF082651BB5E1BC877D256",
+     "urlAtCreate": "",
+     "urlAfter4s": "https://login.microsoftonline.com/common/oauth2/v2.0/authorize?client_id=90da7d0a-280a-4efc-83f5-d4098dfc4145&response_type=code&redirect_uri=https%3A%2F%2Fuseu",
+     "finalHost": "login.microsoftonline.com",
+     "screenshot": "shots/useupup-oneDrive-popup.png",
+     "urlAtScreenshot": "https://login.microsoftonline.com/common/oauth2/v2.0/authorize?client_id=90da7d0a-280a-4efc-83f5-d4098dfc4145&response_type=code&redirect_uri=https%3A%2F%2Fuseu"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "site": "useupup.com/#demo",
+   "tile": "Dropbox",
+   "opens": [
+    {
+     "url": "about:blank",
+     "name": "UpupDropboxAuth",
+     "inClickTask": true,
+     "dtMs": 46,
+     "returnedWindow": true
+    }
+   ],
+   "popupOpened": true,
+   "popupFinalHost": "www.dropbox.com",
+   "popups": [
+    {
+     "targetId": "6C5A1571D31D4D8179EFCB4FDBE1DBDA",
+     "urlAtCreate": "",
+     "urlAfter4s": "https://www.dropbox.com/oauth2/authorize?client_id=6rcdlj7qhxh9yku&response_type=code&redirect_uri=https%3A%2F%2Fuseupup.com%2Fdp_redirect&code_challenge=hHi51r",
+     "finalHost": "www.dropbox.com",
+     "screenshot": "shots/useupup-dropbox-popup.png",
+     "urlAtScreenshot": "https://www.dropbox.com/oauth2/authorize?client_id=6rcdlj7qhxh9yku&response_type=code&redirect_uri=https%3A%2F%2Fuseupup.com%2Fdp_redirect&code_challenge=hHi51r"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "site": "useupup.com/#demo",
+   "tile": "Box",
+   "opens": [
+    {
+     "url": "about:blank",
+     "name": "UpupBoxAuth",
+     "inClickTask": true,
+     "dtMs": 45,
+     "returnedWindow": true
+    }
+   ],
+   "popupOpened": true,
+   "popupFinalHost": "account.box.com",
+   "popups": [
+    {
+     "targetId": "9BD96D1CCE99A67747B2B031084DFCF9",
+     "urlAtCreate": "",
+     "urlAfter4s": "https://account.box.com/api/oauth2/authorize?client_id=7wkukezvlil4e1f33j9lz9a9vy75rrd9&response_type=code&redirect_uri=https%3A%2F%2Fuseupup.com%2Fbox_redirect",
+     "finalHost": "account.box.com",
+     "screenshot": "shots/useupup-box-popup.png",
+     "urlAtScreenshot": "https://account.box.com/api/oauth2/authorize?client_id=7wkukezvlil4e1f33j9lz9a9vy75rrd9&response_type=code&redirect_uri=https%3A%2F%2Fuseupup.com%2Fbox_redirect"
+    }
+   ],
+   "notes": []
+  },
+  {
+   "site": "unotes.net/documents/new",
+   "tile": "OneDrive",
+   "opens": [
+    {
+     "url": "about:blank",
+     "name": "UpupOneDriveAuth",
+     "inClickTask": true,
+     "dtMs": 18,
+     "returnedWindow": true
+    }
+   ],
+   "popupOpened": true,
+   "popupFinalHost": "login.microsoftonline.com",
+   "popups": [
+    {
+     "targetId": "C66335D9872E075F816A8CCA0CC527B4",
+     "urlAtCreate": "",
+     "urlAfter4s": "https://login.microsoftonline.com/common/oauth2/v2.0/authorize?client_id=7eca8eba-af8d-4312-ab27-cb2a26672604&response_type=code&redirect_uri=https%3A%2F%2Funot",
+     "finalHost": "login.microsoftonline.com",
+     "screenshot": "shots/unotes-onedrive-popup.png",
+     "urlAtScreenshot": "https://login.microsoftonline.com/common/oauth2/v2.0/authorize?client_id=7eca8eba-af8d-4312-ab27-cb2a26672604&response_type=code&redirect_uri=https%3A%2F%2Funot"
+    }
+   ],
+   "notes": [
+    "Cloudflare \"Just a moment\" challenge appeared on first load, passed automatically on a later load, no interaction; no login wall"
+   ]
+  }
+ ]
+}
