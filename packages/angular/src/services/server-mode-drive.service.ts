@@ -32,6 +32,8 @@ export class ServerModeDriveService {
     readonly listState = computed<ServerDriveListState>(
         () => this.bridge?.state().state ?? { status: 'idle' },
     )
+    /** Set when a sign-in popup was blocked; the reauth view shows the reason. */
+    readonly authError = computed(() => this.bridge?.state().authError)
     readonly folderId = computed(() => this.bridge?.state().folderId)
     readonly search = computed(() => this.bridge?.state().search ?? '')
 

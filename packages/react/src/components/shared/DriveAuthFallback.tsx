@@ -37,10 +37,25 @@ export default function DriveAuthFallback({
     // and gets reported as a popup block over a choice the person made. All four
     // drive components now forward it, and every way an attempt can end without
     // a session sets it.
+    //
+    // The same applies when this view mounts AFTER a network wait (server mode:
+    // the reauth view appears once `list()`/`transfer()` has awaited a fetch):
+    // the click's activation may have expired, so an auto `window.open` would
+    // be blocked. Where the Activation API exists and says the page has none,
+    // skip the auto attempt and leave the button as the in-click path. Without
+    // the API (or with activation live) behaviour is unchanged.
     const attemptedRef = useRef(false)
     useEffect(() => {
         if (attemptedRef.current || error) return
+        // One shot either way: a later re-render must not retry on whatever
+        // activation a click elsewhere on the page happens to leave.
         attemptedRef.current = true
+        if (
+            typeof navigator !== 'undefined' &&
+            navigator.userActivation &&
+            !navigator.userActivation.isActive
+        )
+            return
         onRetry()
     }, [error, onRetry])
 

@@ -23,6 +23,8 @@ function makeCtx() {
         translations: {
             authenticatePrompt: 'Sign in to {{provider}}',
             signInWith: 'Sign in with {{provider}}',
+            driveLoadError: "Couldn't load files: {{message}}",
+            popupBlocked: 'Popup blocked',
             logOut: 'Log out',
         },
         translator: (key: string) => key,
@@ -244,6 +246,65 @@ describe('vanilla serverModeDriveUploader', () => {
                 .map(f => f.key)
                 .sort(),
         ).toEqual(['uploads/f1', 'uploads/f2'])
+        destroyServerDrives(ctx)
+    })
+
+    it('a transfer 401 {reauth:true} shows Sign-in without calling window.open after the await', async () => {
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async (url: string) => {
+                if (url.endsWith('/transfer'))
+                    return json(401, { reauth: true })
+                return json(200, {
+                    files: [{ id: '1', name: 'a.txt', isFolder: false }],
+                })
+            }),
+        )
+        const open = vi.spyOn(window, 'open').mockReturnValue(null)
+        const ctx = makeCtx()
+        const onBack = vi.fn()
+        const host = document.createElement('div')
+        const draw = () =>
+            render(
+                serverModeDriveUploader(ctx, {
+                    provider: 'google-drive',
+                    onBack,
+                }),
+                host,
+            )
+        const signInButton = () =>
+            [...host.querySelectorAll('button')].find(b =>
+                b.textContent?.includes('Sign in with Google Drive'),
+            )
+
+        serverModeDriveUploader(ctx, { provider: 'google-drive', onBack })
+        await settle()
+        draw()
+        ;(
+            host.querySelector(
+                '[data-upup-slot="drive-browser-item"]',
+            ) as HTMLButtonElement
+        ).click()
+        draw()
+        ;[...host.querySelectorAll('button')]
+            .find(b => b.textContent?.includes('Add files'))!
+            .click()
+        await settle()
+        draw()
+
+        expect(signInButton()).toBeDefined()
+        // The transfer POST was a network wait: no popup may start from it.
+        expect(open).not.toHaveBeenCalled()
+
+        // The click is the only thing that opens it; a blocked popup keeps the
+        // button and says why instead of dead-ending on an error view.
+        signInButton()!.click()
+        expect(open).toHaveBeenCalledTimes(1)
+        draw()
+        expect(
+            host.querySelector('[data-testid="upup-drive-error"]')?.textContent,
+        ).toContain('Popup blocked')
+        expect(signInButton()).toBeDefined()
         destroyServerDrives(ctx)
     })
 })

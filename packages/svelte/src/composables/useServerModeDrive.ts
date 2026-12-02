@@ -11,6 +11,7 @@ type ServerDriveSnapshot = ReturnType<ServerModeDriveController['getSnapshot']>
 
 export interface UseServerModeDriveReturn {
     state: Readable<ServerDriveSnapshot['state']>
+    authError: Readable<ServerDriveSnapshot['authError']>
     folderId: Readable<ServerDriveSnapshot['folderId']>
     setFolderId: (id: string | undefined) => void
     search: Readable<ServerDriveSnapshot['search']>
@@ -18,6 +19,7 @@ export interface UseServerModeDriveReturn {
     refresh: ServerModeDriveController['refresh']
     transfer: ServerModeDriveController['transfer']
     startAuth: ServerModeDriveController['startAuth']
+    requestReauth: ServerModeDriveController['requestReauth']
     signOut: ServerModeDriveController['signOut']
     finishTransfers: ServerModeDriveController['finishTransfers']
 }
@@ -42,6 +44,7 @@ export function useServerModeDrive(
 
     return {
         state: derived(state, $s => $s.state),
+        authError: derived(state, $s => $s.authError),
         folderId: derived(state, $s => $s.folderId),
         setFolderId(id: string | undefined) {
             controller.setFolderId(id)
@@ -53,6 +56,7 @@ export function useServerModeDrive(
         refresh: controller.refresh.bind(controller),
         transfer: controller.transfer.bind(controller),
         startAuth: controller.startAuth.bind(controller),
+        requestReauth: controller.requestReauth.bind(controller),
         signOut: controller.signOut.bind(controller),
         finishTransfers: () => {
             controller.finishTransfers()

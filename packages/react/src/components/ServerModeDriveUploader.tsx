@@ -44,11 +44,13 @@ export default function ServerModeDriveUploader({
     const headerExtraHost = useContext(SourceViewHeaderExtraContext)
     const {
         state,
+        authError,
         search,
         setSearch,
         refresh,
         transfer,
         startAuth,
+        requestReauth,
         signOut,
         finishTransfers,
     } = useServerModeDrive(provider)
@@ -66,6 +68,16 @@ export default function ServerModeDriveUploader({
             <DriveAuthFallback
                 providerName={PROVIDER_LABEL[provider]}
                 onRetry={startAuth}
+                // A blocked popup leaves the person here with the reason (and
+                // stops the fallback's one-shot auto sign-in from retrying).
+                error={
+                    authError === 'popup-blocked'
+                        ? {
+                              message: 'Popup blocked',
+                              messageKey: 'popupBlocked',
+                          }
+                        : undefined
+                }
             />
         )
     }
@@ -95,7 +107,11 @@ export default function ServerModeDriveUploader({
             for (const file of files.filter(f => selected.has(f.id))) {
                 const result = await transfer(file)
                 if (result.status === 'reauth') {
-                    startAuth()
+                    // Never window.open here: this runs after the transfer's
+                    // network wait, so the click's user activation may be gone
+                    // and the popup blocked. The reauth view's Sign-in button
+                    // opens it inside a click.
+                    requestReauth()
                     return
                 }
                 if (result.status === 'error') {
