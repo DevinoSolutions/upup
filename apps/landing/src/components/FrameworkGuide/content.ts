@@ -399,7 +399,7 @@ export const FRAMEWORK_GUIDES: Record<FrameworkId, FrameworkGuideContent> = {
         notes: [
             {
                 title: 'preact/compat',
-                body: '@useupup/preact is a preact/compat re-export of @useupup/react, so it needs Preact 10.13+ and the standard react and react-dom to preact/compat aliases in your bundler.',
+                body: '@useupup/preact is a preact/compat re-export of @useupup/react, so it needs Preact 10.13+ or Preact 11. It imports preact/compat directly, so your bundler does not need the react and react-dom aliases for it.',
             },
             {
                 title: 'Image editor',

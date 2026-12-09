@@ -195,7 +195,7 @@ export const frameworkFaqs: Record<FrameworkId, Faq[]> = {
         },
         {
             question: 'How is @useupup/preact related to @useupup/react?',
-            answer: '@useupup/preact is a preact/compat re-export of @useupup/react, so the UI and API are the same. It needs Preact 10.13 or later and the standard preact/compat aliases (react and react-dom resolved to preact/compat) in your bundler.',
+            answer: '@useupup/preact is a preact/compat re-export of @useupup/react, so the UI and API are the same. It works with Preact 10.13 or later, including Preact 11, and imports preact/compat directly, so your bundler does not need the react and react-dom aliases for it.',
         },
         {
             question:
