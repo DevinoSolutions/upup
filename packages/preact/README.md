@@ -5,8 +5,9 @@ Box), resumable uploads, theming, and ICU i18n. It is a **`preact/compat`
 re-export of [`@useupup/react`](https://www.npmjs.com/package/@useupup/react)** — the
 same UI and API, resolved against Preact.
 
-Requires Preact 10.13+ (`preact` is a peer dependency; the image editor has
-additional optional peers — see below).
+Requires Preact 10.13+ or Preact 11 (`preact` is a peer dependency; the image
+editor has additional optional peers — see below). It uses whichever Preact your
+app installs, so one release covers both.
 
 ## Install
 
@@ -39,9 +40,8 @@ export function App() {
 `uploadEndpoint` is your own route returning a presigned upload URL — see the
 quickstart for a ready-made handler.
 
-Use it in a Preact project that has the standard `preact/compat` aliases
-(`react` / `react-dom` → `preact/compat`) configured in its bundler, as with any
-React-compatible library.
+The package imports `preact/compat` directly, so your bundler does not need the
+`react` / `react-dom` → `preact/compat` aliases for it.
 
 ## Server Mode
 

@@ -8,8 +8,9 @@ description: Add a file uploader to a Preact app with @useupup/preact — a prea
 Preact: cloud-drive sources, resumable uploads, theming, and ICU i18n. This page
 gets you uploading in **client mode**, no server package required.
 
-Requires Preact 10.13+ (`preact` is a peer dependency; the image editor has
-additional optional peers — see below).
+Requires Preact 10.13+ or Preact 11 (`preact` is a peer dependency; the image
+editor has additional optional peers — see below). It uses whichever Preact your
+app installs, so one release covers both.
 
 ## Install
 
@@ -17,9 +18,8 @@ additional optional peers — see below).
 npm i @useupup/preact
 ```
 
-Use it in a Preact project with the standard `preact/compat` aliases
-(`react` / `react-dom` → `preact/compat`) configured in your bundler, as with any
-React-compatible library.
+The package imports `preact/compat` directly, so your bundler does not need the
+`react` / `react-dom` → `preact/compat` aliases for it.
 
 ## Minimal example (client mode)
 
