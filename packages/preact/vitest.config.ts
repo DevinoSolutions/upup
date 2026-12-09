@@ -6,6 +6,30 @@ const __dirname = fileURLToPath(new URL('.', import.meta.url))
 // Point @useupup/react to our PREACT-compiled dist (already has react→preact/compat applied by tsup)
 const preactDist = resolve(__dirname, 'dist/index.js')
 
+// Preact 11, installed beside the Preact 10 devDependency as `preact-11`
+// (npm alias). The "preact-11" project below re-points every `preact` specifier
+// at it, so the SAME built dist is exercised against both majors.
+const preact11 = resolve(__dirname, 'node_modules/preact-11')
+const preact11Alias = [
+    { find: /^preact$/, replacement: resolve(preact11, 'dist/preact.mjs') },
+    {
+        find: /^preact\/compat$/,
+        replacement: resolve(preact11, 'compat/dist/compat.mjs'),
+    },
+    {
+        find: /^preact\/hooks$/,
+        replacement: resolve(preact11, 'hooks/dist/hooks.mjs'),
+    },
+    {
+        find: /^preact\/jsx-(dev-)?runtime$/,
+        replacement: resolve(preact11, 'jsx-runtime/dist/jsxRuntime.mjs'),
+    },
+    {
+        find: /^preact\/test-utils$/,
+        replacement: resolve(preact11, 'test-utils/dist/testUtils.mjs'),
+    },
+]
+
 // NOTE: run tests via `pnpm test` (triggers pretest→tsup), not bare `vitest` —
 // the suite resolves @useupup/react to the COMPILED dist, which pretest rebuilds.
 // The dist-exists guard lives in vitest.global-setup.ts (run time), NOT here:
@@ -36,7 +60,27 @@ export default defineConfig({
         environment: 'jsdom',
         globals: true,
         globalSetup: './vitest.global-setup.ts',
-        include: ['src/**/*.spec.{ts,tsx}'],
+        projects: [
+            {
+                extends: true,
+                test: {
+                    name: 'preact-10',
+                    include: ['src/**/*.spec.{ts,tsx}'],
+                },
+            },
+            {
+                extends: true,
+                resolve: { alias: preact11Alias },
+                test: {
+                    name: 'preact-11',
+                    // The render-level specs; the SSR spec needs
+                    // preact-render-to-string >= 6.8.2 to read Preact 11 vnodes.
+                    include: ['src/__tests__/render.spec.tsx'],
+                    // Inline so its `preact` imports go through the alias above.
+                    server: { deps: { inline: [/@testing-library\/preact/] } },
+                },
+            },
+        ],
         coverage: {
             provider: 'v8',
             reporter: ['text', 'json-summary', 'html'],

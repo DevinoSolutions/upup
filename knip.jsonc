@@ -23,7 +23,8 @@
         },
         "packages/preact": {
             "project": ["src/**/*.{ts,tsx}"],
-            "ignoreDependencies": ["@useupup/core"],
+            // preact-11: npm alias of Preact 11, reached only by path from vitest.config.ts
+            "ignoreDependencies": ["@useupup/core", "preact-11"],
         },
         "packages/next": {
             "project": ["src/**/*.{ts,tsx}"],
