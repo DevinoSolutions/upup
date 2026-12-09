@@ -1,5 +1,13 @@
 # @useupup/storybook-preact
 
+## 0.1.13
+
+### Patch Changes
+
+- Updated dependencies [[`d5579af`](https://github.com/DevinoSolutions/upup/commit/d5579aff84d0a4678084c942dcd4baa55da95ab7)]:
+    - @useupup/preact@3.4.3
+    - @useupup/core@3.4.3
+
 ## 0.1.12
 
 ### Patch Changes
