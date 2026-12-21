@@ -153,3 +153,40 @@ describe('UpupCore upload target resolution', () => {
         core.destroy()
     })
 })
+
+describe('UpupCore custom uploadStrategy', () => {
+    afterEach(() => {
+        vi.unstubAllGlobals()
+    })
+
+    it('uploads through the custom strategy and records its key and progress', async () => {
+        const fetchMock = vi.fn()
+        vi.stubGlobal('fetch', fetchMock)
+        const upload = vi.fn(
+            async (
+                file: File | Blob,
+                _credentials: unknown,
+                options: {
+                    onProgress: (loaded: number, total: number) => void
+                },
+            ) => {
+                options.onProgress(file.size, file.size)
+                return { key: `bucket/${(file as File).name}` }
+            },
+        )
+        const core = new UpupCore({ uploadStrategy: { upload } })
+        const progress: number[] = []
+        core.on('upload-progress', ({ loaded }) => progress.push(loaded))
+        await core.addFiles([
+            new File(['hello'], 'hello.txt', { type: 'text/plain' }),
+        ])
+
+        await core.upload()
+
+        expect(upload).toHaveBeenCalledTimes(1)
+        expect(fetchMock).not.toHaveBeenCalled()
+        expect(progress).toContain(5)
+        expect(core.files.values().next().value?.key).toBe('bucket/hello.txt')
+        core.destroy()
+    })
+})

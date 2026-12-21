@@ -197,6 +197,46 @@ framework packages already do this for you.
 Building your own UI but want upup's tokens and dark-mode? Wrap it in
 [`UpupThemeProvider`](/docs/guides/theming/#headless-upupthemeprovider).
 
+### Upload with your own code
+
+`uploadStrategy` replaces the presigned PUT with your own function, for
+storage SDKs that upload from the browser with the user's session (Supabase,
+Firebase, Appwrite). It is the upload target: no presign request is made, and
+upup still drives the queue, retries, progress, pause and cancel.
+
+```ts
+const core = new UpupCore({
+    uploadStrategy: {
+        async upload(file, _credentials, { onProgress }) {
+            const name = (file as File).name
+            const { data, error } = await supabase.storage
+                .from('uploads')
+                .upload(name, file)
+            if (error) throw error
+            onProgress(file.size, file.size)
+            return { key: data.path }
+        },
+    },
+})
+```
+
+Report progress through `onProgress` and stop when `signal` aborts. The
+returned `key` becomes the file's `key`. `uploadStrategy` cannot be combined
+with `uploadEndpoint`, `serverUrl`, a tus endpoint or a multipart `resumable`
+config.
+
+Keeping a token endpoint instead? `uploadEndpointHeaders` sends headers with
+each `uploadEndpoint` request. Pass a function to read a fresh token every time:
+
+```ts
+new UpupCore({
+    uploadEndpoint: '/api/upload-token',
+    uploadEndpointHeaders: async () => ({
+        Authorization: `Bearer ${await getAccessToken()}`,
+    }),
+})
+```
+
 ### Headless in other frameworks
 
 `new UpupCore(...)` is the universal answer, but each native package also
