@@ -86,7 +86,7 @@ Passed as `build.args`; changing one requires a landing **rebuild**.
 | `NEXT_PUBLIC_GOOGLE_APP_ID`                          | Google Drive picker app id.                                                         |
 | `NEXT_PUBLIC_ONEDRIVE_CLIENT_ID`                     | OneDrive picker client id.                                                          |
 | `NEXT_PUBLIC_DROPBOX_CLIENT_ID`                      | Dropbox chooser app key.                                                            |
-| `NEXT_PUBLIC_GOOGLE_ANALYTICS_ID`                    | GA measurement id (optional).                                                       |
+| `NEXT_PUBLIC_GOOGLE_ANALYTICS_ID`                    | GA measurement id. Required for the production build, unset on dev.                 |
 | `NEXT_PUBLIC_POSTHOG_KEY`                            | PostHog project key (optional).                                                     |
 | `NEXT_PUBLIC_POSTHOG_HOST`                           | PostHog host (defaults to `https://posthog.devino.ca`).                             |
 | `NEXT_PUBLIC_POSTHOG_DATASET`                        | Client analytics dataset (`production`/`e2e`/`disabled`), mirrors the server value. |
