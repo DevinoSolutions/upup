@@ -1,5 +1,12 @@
 # @useupup/next-example
 
+## 0.0.13
+
+### Patch Changes
+
+- Updated dependencies []:
+    - @useupup/next@3.4.3
+
 ## 0.0.12
 
 ### Patch Changes

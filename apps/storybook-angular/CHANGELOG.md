@@ -1,5 +1,13 @@
 # @useupup/storybook-angular
 
+## 0.1.13
+
+### Patch Changes
+
+- Updated dependencies []:
+    - @useupup/angular@3.4.3
+    - @useupup/core@3.4.3
+
 ## 0.1.12
 
 ### Patch Changes
