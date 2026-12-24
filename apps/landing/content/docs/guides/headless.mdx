@@ -225,6 +225,11 @@ returned `key` becomes the file's `key`. `uploadStrategy` cannot be combined
 with `uploadEndpoint`, `serverUrl`, a tus endpoint or a multipart `resumable`
 config.
 
+Your function can run more than once for the same file: a failed upload is
+retried, and a paused file starts again from the beginning when it resumes. Use
+a path that is unique per file, and let a repeated upload replace the earlier
+one.
+
 Keeping a token endpoint instead? `uploadEndpointHeaders` sends headers with
 each `uploadEndpoint` request. Pass a function to read a fresh token every time:
 
