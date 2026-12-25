@@ -3,7 +3,7 @@ title: Optional Props
 description: The complete optional-prop reference for UpupUploader — behavior, file validation, the processing pipeline, upload reliability, sources, appearance and i18n.
 ---
 
-Every prop on this page is optional. The three upload-target props (`uploadEndpoint`, `serverUrl`, `resumable.endpoint`) and `provider` are covered in [Required Props](/docs/api-reference/upupuploader/required-props/); the 34 `on*` callbacks are covered in [Events & Callbacks](/docs/api-reference/events/).
+Every prop on this page is optional. The three upload-target props (`uploadEndpoint`, `serverUrl`, `resumable.endpoint`) and `provider` are covered in [Required Props](/docs/api-reference/upupuploader/required-props/) (the upload-with-your-own-code target, `uploadStrategy`, is under [Upload & reliability](#uploadstrategy) below); the 34 `on*` callbacks are covered in [Events & Callbacks](/docs/api-reference/events/).
 
 Props are identical across React, Vue, Svelte, Angular, Vanilla, Preact, and Next — only `icons` and `style` differ in type per framework. Examples below use React syntax.
 
@@ -12,7 +12,7 @@ Props are identical across React, Vue, Svelte, Angular, Vanilla, Preact, and Nex
 - **Behavior** — [`mode`](#mode), [`autoUpload`](#autoupload), [`quietCompletion`](#quietcompletion), [`enablePaste`](#enablepaste), [`disableDragDrop`](#disabledragdrop), [`folderUpload`](#folderupload), [`onBeforeFileAdded`](#onbeforefileadded)
 - **Files & validation** — [`maxFiles`](#maxfiles), [`allowedFileTypes`](#allowedfiletypes), [`maxFileSize`](#maxfilesize), [`minFileSize`](#minfilesize), [`maxTotalFileSize`](#maxtotalfilesize), [`contentDeduplication`](#contentdeduplication)
 - **Processing pipeline** — [`imageCompression`](#imagecompression), [`heicConversion`](#heicconversion), [`stripExifData`](#stripexifdata), [`thumbnailGenerator`](#thumbnailgenerator), [`checksumVerification`](#checksumverification), [`webWorker`](#webworker), [`imageEditor`](#imageeditor), [`processingEndpoint`](#processingendpoint), [`processingTimeout`](#processingtimeout)
-- **Upload & reliability** — [`maxRetries`](#maxretries), [`maxConcurrentUploads`](#maxconcurrentuploads), [`resumable`](#resumable), [`crashRecovery`](#crashrecovery), [`networkAware`](#networkaware), [`metadata`](#metadata), [`cors`](#cors)
+- **Upload & reliability** — [`maxRetries`](#maxretries), [`maxConcurrentUploads`](#maxconcurrentuploads), [`resumable`](#resumable), [`uploadEndpointHeaders`](#uploadendpointheaders), [`uploadStrategy`](#uploadstrategy), [`crashRecovery`](#crashrecovery), [`networkAware`](#networkaware), [`metadata`](#metadata), [`cors`](#cors)
 - **Sources & drives** — [`sources`](#sources), [`cloudDrives`](#clouddrives)
 - **Appearance & UI** — [`theme`](#theme), [`animations`](#animations), [`mini`](#mini), [`className`](#classname), [`style`](#style), [`icons`](#icons), [`allowPreview`](#allowpreview), [`showBranding`](#showbranding), [`isProcessing`](#isprocessing)
 - **Localization** — [`i18n`](#i18n)
@@ -305,6 +305,44 @@ Multipart and tus are both explicit protocols; there is no automatic selection.
 ```
 
 The multipart form takes `thresholdBytes`, `chunkSizeBytes`, `persist`, `retryDelays`, `partTimeoutMs`, `maxConcurrentParts`, and `autoResume`. The tus form requires `endpoint` and takes `chunkSizeBytes`, `retryDelays`, `storeFingerprintForResuming`, `removeFingerprintOnSuccess`, `headers`, `metadata`, and `parallelUploads`; `tus-js-client` is an optional dependency loaded on demand. Full protocol details, including every multipart field, are in [Resumable Uploads](/docs/resumable-uploads/).
+
+### `uploadEndpointHeaders`
+
+`uploadEndpointHeaders?: Record<string, string> | (() => Record<string, string> | Promise<Record<string, string>>)` � no default.
+
+Headers sent with each `uploadEndpoint` request, such as the signed-in user's `Authorization`. Pass a function to read a fresh token every time: it is called before every request, so a refreshed token is picked up. Ignored when `uploadEndpoint` is not set.
+
+```tsx
+<UpupUploader
+    uploadEndpoint="/api/upload-token"
+    uploadEndpointHeaders={async () => ({
+        Authorization: `Bearer ${await getAccessToken()}`,
+    })}
+/>
+```
+
+### `uploadStrategy`
+
+`uploadStrategy?: UploadStrategy` � no default.
+
+Uploads each file with your own code instead of a presigned PUT, for storage SDKs that upload from the browser with the user's session (Supabase, Firebase, Appwrite). It is the upload target: no presign request is made, and upup still drives the queue, retries, progress, pause and cancel. Do not combine it with `uploadEndpoint`, `serverUrl`, a tus endpoint or a multipart `resumable` config � upload then fails with `AMBIGUOUS_UPLOAD_TARGET`.
+
+```tsx
+<UpupUploader
+    uploadStrategy={{
+        async upload(file, _credentials, { onProgress }) {
+            const { data, error } = await supabase.storage
+                .from('uploads')
+                .upload((file as File).name, file)
+            if (error) throw error
+            onProgress(file.size, file.size)
+            return { key: data.path }
+        },
+    }}
+/>
+```
+
+Your function can run more than once for the same file (a retry, or a resume after a pause), so use a path that is unique per file. The full contract is in the [headless guide](/docs/guides/headless/#upload-with-your-own-code).
 
 ### `crashRecovery`
 
