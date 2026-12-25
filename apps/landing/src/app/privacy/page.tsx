@@ -38,7 +38,11 @@ export default function Privacy() {
                         We may collect personal data such as your name and email
                         address when you contact us, submit the support form, or
                         request a provider integration. Additionally, we gather
-                        usage data via cookies and similar technologies.
+                        usage data via cookies and similar technologies. We use
+                        Google Analytics, which sets cookies and sends Google
+                        details of your visit, such as the pages you view, your
+                        browser and device, and your approximate location, to
+                        help us understand how the site is used.
                     </p>
 
                     <h2>2. How We Use Your Information</h2>
