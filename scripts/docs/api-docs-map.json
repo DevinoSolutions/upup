@@ -172,6 +172,8 @@
         "theme": "apps/landing/content/docs/api-reference/upupuploader/optional-props.mdx",
         "thumbnailGenerator": "apps/landing/content/docs/api-reference/upupuploader/optional-props.mdx",
         "uploadEndpoint": "apps/landing/content/docs/api-reference/upupuploader/optional-props.mdx",
+        "uploadEndpointHeaders": "apps/landing/content/docs/api-reference/upupuploader/optional-props.mdx",
+        "uploadStrategy": "apps/landing/content/docs/api-reference/upupuploader/optional-props.mdx",
         "webWorker": "apps/landing/content/docs/api-reference/upupuploader/optional-props.mdx"
     },
     "contracts:CoreEvents": {

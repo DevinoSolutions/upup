@@ -43,6 +43,22 @@ describe('buildUploaderContext', () => {
         destroy()
     })
 
+    it('carries uploadStrategy and uploadEndpointHeaders from options through to the core instance', () => {
+        const uploadStrategy = { upload: async () => ({ key: 'k' }) }
+        const uploadEndpointHeaders = async () => ({
+            Authorization: 'Bearer t',
+        })
+        const { ctx, destroy } = buildUploaderContext(
+            { uploadStrategy, uploadEndpointHeaders },
+            () => {},
+        )
+        expect(ctx.core.options.uploadStrategy).toBe(uploadStrategy)
+        expect(ctx.core.options.uploadEndpointHeaders).toBe(
+            uploadEndpointHeaders,
+        )
+        destroy()
+    })
+
     it('resolves server mode when serverUrl is set without uploadEndpoint', () => {
         const { ctx, destroy } = buildUploaderContext(
             { serverUrl: 'http://localhost:53060' },

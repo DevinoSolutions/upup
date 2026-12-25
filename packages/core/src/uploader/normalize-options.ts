@@ -117,6 +117,8 @@ export function normalizeUploaderOptions(
 
     const coreOptions: CoreOptions = {
         uploadEndpoint: options.uploadEndpoint || undefined,
+        uploadEndpointHeaders: options.uploadEndpointHeaders,
+        uploadStrategy: options.uploadStrategy,
         serverUrl: options.serverUrl,
         provider: options.provider,
         mode: resolvedMode,
