@@ -5,6 +5,8 @@ import type { UpupPlugin } from '../plugin'
 import type { LocaleBundle, UpupLocaleCode } from '../i18n/types'
 import type { PersistentStorage } from '../crash-recovery'
 import type { CloudDrivesConfig } from '../drives/configs'
+import type { UploadStrategy } from '../contracts-strategies'
+import type { TokenEndpointHeaders } from '../strategies/token-endpoint'
 
 export type {
     CloudDrivesConfig,
@@ -34,6 +36,21 @@ export interface CrashRecoveryOptions {
 // optional already saw `T | undefined`) and pin-safe (pins check export names).
 export interface CoreOptions extends FileManagerOptions {
     uploadEndpoint?: string | undefined
+    /**
+     * Headers sent with each `uploadEndpoint` request, such as the user's
+     * `Authorization`. A function is called before every request, which picks
+     * up a refreshed token.
+     */
+    uploadEndpointHeaders?: TokenEndpointHeaders | undefined
+    /**
+     * Uploads each file with your own code instead of a presigned PUT, for
+     * storage SDKs that upload from the browser (Supabase, Firebase,
+     * Appwrite). It is the upload target: no presign request is made, and
+     * `credentials` is `{ key: file.id, uploadUrl: '', expiresIn: 0 }`.
+     * Report progress through `onProgress` and stop on `signal`. Cannot be
+     * combined with another target or a multipart `resumable` config.
+     */
+    uploadStrategy?: UploadStrategy | undefined
     serverUrl?: string | undefined
     provider?: string | undefined
     mode?: 'client' | 'server' | undefined

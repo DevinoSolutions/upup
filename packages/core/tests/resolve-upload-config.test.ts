@@ -101,3 +101,40 @@ describe('resolveUploadConfig', () => {
         })
     })
 })
+
+describe('resolveUploadConfig — custom uploadStrategy', () => {
+    const custom = {
+        upload: async () => ({ key: 'custom-key' }),
+    }
+
+    it('routes every file to the custom strategy without presigning', () => {
+        const cfg = resolveUploadConfig({
+            uploadStrategy: custom,
+        } as CoreOptions)
+        expect(cfg.resolveUploadStrategy!({ size: 1 } as UploadFile)).toEqual({
+            uploadStrategy: custom,
+            presign: false,
+        })
+        expect(() =>
+            cfg.credentials.getPresignedUrl({ name: 'a', size: 1, type: '' }),
+        ).toThrow(/custom upload strategies/i)
+    })
+
+    it('throws AMBIGUOUS_UPLOAD_TARGET when combined with another target', () => {
+        expect(() =>
+            resolveUploadConfig({
+                uploadStrategy: custom,
+                uploadEndpoint: 'https://e',
+            } as CoreOptions),
+        ).toThrow(/exactly one upload target/i)
+    })
+
+    it('throws AMBIGUOUS_UPLOAD_TARGET when combined with multipart resumable', () => {
+        expect(() =>
+            resolveUploadConfig({
+                uploadStrategy: custom,
+                resumable: { protocol: 'multipart' },
+            } as CoreOptions),
+        ).toThrow(/exactly one upload target/i)
+    })
+})
