@@ -7,6 +7,8 @@ import type {
 import type { UploadFile } from './upload-file'
 import type { UploadProvider, UploadSource } from './uploader-options'
 import type { UpupThemeConfig } from '../theme/types'
+import type { UploadStrategy } from '../contracts-strategies'
+import type { TokenEndpointHeaders } from '../strategies/token-endpoint'
 
 /**
  * Shared shape of the UI-package `UploaderProps` across react/vue/svelte/
@@ -46,6 +48,20 @@ export type UploaderBaseProps = {
     sources?: UploadSource[] | undefined
     /** Endpoint returning presigned upload URLs. */
     uploadEndpoint?: string | undefined
+    /**
+     * Headers sent with each `uploadEndpoint` request, such as the user's
+     * `Authorization`. A function is called before every request, which picks
+     * up a refreshed token. Ignored unless `uploadEndpoint` is set.
+     */
+    uploadEndpointHeaders?: TokenEndpointHeaders | undefined
+    /**
+     * Upload each file with your own code instead of a presigned PUT, for
+     * storage SDKs that upload from the browser (Supabase, Firebase,
+     * Appwrite). It is the upload target: no presign request is made. Cannot
+     * be combined with `uploadEndpoint`, `serverUrl` or a multipart/tus
+     * `resumable` config.
+     */
+    uploadStrategy?: UploadStrategy | undefined
     /** Server URL for @useupup/server handler. */
     serverUrl?: string | undefined
     /** Maximum number of files that can be added. Default 10. */

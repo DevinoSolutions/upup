@@ -20,21 +20,30 @@ async function readErrorBody(response: Response): Promise<string | undefined> {
     }
 }
 
+/** Static headers, or a function called before each request for values that change, such as a refreshed token. */
+export type TokenEndpointHeaders =
+    | Record<string, string>
+    | (() => Record<string, string> | Promise<Record<string, string>>)
+
 export class TokenEndpointCredentials implements CredentialStrategy {
     private url: string
-    private headers: Record<string, string>
+    private headers: TokenEndpointHeaders
 
-    constructor(options: { url: string; headers?: Record<string, string> }) {
+    constructor(options: { url: string; headers?: TokenEndpointHeaders }) {
         this.url = options.url
         this.headers = options.headers ?? {}
     }
 
     async getPresignedUrl(file: FileMetadata): Promise<PresignedUrlResponse> {
+        const headers =
+            typeof this.headers === 'function'
+                ? await this.headers()
+                : this.headers
         const response = await fetch(this.url, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                ...this.headers,
+                ...headers,
             },
             body: JSON.stringify({
                 name: file.name,

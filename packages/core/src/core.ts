@@ -628,6 +628,7 @@ export class UpupCore {
         return Boolean(
             this.options.uploadEndpoint ||
             this.options.serverUrl ||
+            this.options.uploadStrategy ||
             this.options.resumable?.protocol === 'tus',
         )
     }
@@ -726,7 +727,7 @@ export class UpupCore {
 
         if (!this.hasUploadTarget()) {
             throw new UpupConfigError(
-                'No upload target configured. Use selected files directly for local-only flows, or configure uploadEndpoint, serverUrl, or an external Tus endpoint before calling upload().',
+                'No upload target configured. Use selected files directly for local-only flows, or configure uploadEndpoint, serverUrl, uploadStrategy, or an external Tus endpoint before calling upload().',
             )
         }
 

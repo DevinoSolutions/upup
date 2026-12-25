@@ -166,4 +166,30 @@ describe('normalizeUploaderOptions', () => {
             normalizeUploaderOptions({}).coreOptions.networkAware,
         ).toBeUndefined()
     })
+
+    it('passes uploadStrategy and uploadEndpointHeaders through to the core options', () => {
+        const uploadStrategy = { upload: async () => ({ key: 'k' }) }
+        const uploadEndpointHeaders = async () => ({
+            Authorization: 'Bearer t',
+        })
+
+        const { coreOptions } = normalizeUploaderOptions({
+            uploadEndpoint: '/api/presign',
+            uploadEndpointHeaders,
+        })
+        expect(coreOptions.uploadEndpointHeaders).toBe(uploadEndpointHeaders)
+
+        expect(
+            normalizeUploaderOptions({ uploadStrategy }).coreOptions,
+        ).toMatchObject({
+            uploadStrategy,
+            mode: 'client',
+        })
+    })
+
+    it('leaves uploadStrategy and uploadEndpointHeaders undefined when the caller sets neither', () => {
+        const { coreOptions } = normalizeUploaderOptions({})
+        expect(coreOptions.uploadStrategy).toBeUndefined()
+        expect(coreOptions.uploadEndpointHeaders).toBeUndefined()
+    })
 })

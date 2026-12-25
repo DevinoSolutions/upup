@@ -154,6 +154,9 @@ export class UploadManager {
                 throw new UpupNetworkError('Upload aborted')
             }
 
+            // The signal this attempt started with. `pause()` swaps in a fresh
+            // controller, so the field cannot tell this attempt it was aborted.
+            const attemptSignal = this.abortController.signal
             try {
                 this.options.onFileStart?.(file)
                 const plan = this.options.resolveUploadStrategy?.(file) ?? {
@@ -182,6 +185,15 @@ export class UploadManager {
                           expiresIn: 0,
                       }
 
+                // The presign request (or a slow `uploadEndpointHeaders`
+                // function ahead of it) can take seconds. A pause or cancel
+                // that lands during that wait aborted the signal, but nothing
+                // was listening yet: without this check the transfer started
+                // anyway, after the user had stopped it.
+                if (attemptSignal.aborted || this.checkAborted()) {
+                    throw new UpupNetworkError('Upload aborted')
+                }
+
                 const result = await plan.uploadStrategy.upload(
                     file,
                     presigned,
@@ -189,7 +201,7 @@ export class UploadManager {
                         onProgress: (loaded, total) => {
                             this.options.onProgress(file.id, loaded, total)
                         },
-                        signal: this.abortController.signal,
+                        signal: attemptSignal,
                     },
                 )
 
@@ -212,7 +224,7 @@ export class UploadManager {
                 return result
             } catch (err) {
                 // Don't retry on abort
-                if (this.checkAborted()) {
+                if (attemptSignal.aborted || this.checkAborted()) {
                     throw err
                 }
 
