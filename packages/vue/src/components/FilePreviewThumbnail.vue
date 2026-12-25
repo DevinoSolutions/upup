@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import type { Translations } from '@useupup/core'
 import type { InternalFlatClassNames } from '@useupup/core/internal'
-import { fileGetExtension, fileGetIsPdf, fileGetIsText, fileIs3D } from '@useupup/core/internal'
+import { fileCanEmbedInObject, fileGetExtension, fileGetIsPdf, fileGetIsText, fileIs3D } from '@useupup/core/internal'
 import { cn } from '@useupup/core/internal'
 import FileIcon from './FileIcon.vue'
 
@@ -26,6 +26,9 @@ const is3D = computed(() => fileIs3D(extension.value?.toLowerCase() || ''))
 const isPdf = computed(() => fileGetIsPdf(props.fileType, props.fileName))
 // Text files render as a static doc icon (cross-framework parity).
 const isText = computed(() => fileGetIsText(props.fileType, props.fileName))
+// Only audio and video are handed to <object>; any other type would be rendered
+// as a document from the picker's blob: URL, so it shows its icon instead.
+const canEmbed = computed(() => fileCanEmbedInObject(props.fileType))
 
 function onObjectLoad() {
     emit('update:canPreview', true)
@@ -33,9 +36,9 @@ function onObjectLoad() {
 </script>
 
 <template>
-    <!-- PDFs, 3D files, and oversized text -> static icon -->
+    <!-- PDFs, 3D files, text, and anything not embeddable -> static icon -->
     <div
-        v-if="isPdf || is3D || isText"
+        v-if="isPdf || is3D || isText || !canEmbed"
         class="upup-flex upup-flex-col upup-items-center upup-gap-2"
     >
         <FileIcon :extension="extension" :class="slotClasses.fileIcon" />

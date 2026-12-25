@@ -2,7 +2,7 @@
   import { onMount, onDestroy } from 'svelte'
   import { formatUiMessage as t } from '@useupup/core'
 import { cn } from '@useupup/core/internal'
-  import { fileGetIsImage, fileGetIsPdf, fileGetIsText, PREVIEW_MAX_TEXT_SIZE, PREVIEW_TEXT_TRUNCATE_LENGTH } from '@useupup/core/internal'
+  import { fileCanEmbedInObject, fileGetIsImage, fileGetIsPdf, fileGetIsText, PREVIEW_MAX_TEXT_SIZE, PREVIEW_TEXT_TRUNCATE_LENGTH } from '@useupup/core/internal'
   import { useUploaderI18n, useUploaderTheme } from '../context/uploader-context'
 
   let {
@@ -27,6 +27,8 @@ import { cn } from '@useupup/core/internal'
   const isImage = $derived(fileGetIsImage(fileType))
   const isPdf = $derived(fileGetIsPdf(fileType, fileName))
   const isText = $derived(fileGetIsText(fileType, fileName))
+  // Not media: never opened from the blob: URL (it would render as a document).
+  const canEmbed = $derived(fileCanEmbedInObject(fileType))
   const isOversizedText = $derived(
     isText && fileSize !== undefined && fileSize > PREVIEW_MAX_TEXT_SIZE,
   )
@@ -169,7 +171,12 @@ import { cn } from '@useupup/core/internal'
                 {/if}
               </div>
             {/if}
-            {#if !isText}
+            {#if !isText && !canEmbed}
+              <div class="upup-flex upup-h-full upup-w-full upup-items-center upup-justify-center upup-p-4 upup-text-sm">
+                {fileName}
+              </div>
+            {/if}
+            {#if !isText && canEmbed}
               <object
                 data={fileUrl}
                 width="100%"

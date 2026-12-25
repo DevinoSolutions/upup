@@ -7,6 +7,7 @@ import {
     fileGetIsImage,
     fileGetIsPdf,
     fileGetIsText,
+    fileCanEmbedInObject,
     fileCanPreviewText,
     fileGetExtension,
     fileIs3D,
@@ -116,4 +117,25 @@ describe('searchDriveFiles', () => {
         expect(
             searchDriveFiles(files, 'notes.txt', { exactMatch: true }),
         ).toHaveLength(1))
+})
+
+describe('fileCanEmbedInObject', () => {
+    it.each(['video/mp4', 'audio/mpeg', 'Video/WebM', ' audio/ogg '])(
+        'allows %s: media the browser plays, never a document',
+        type => expect(fileCanEmbedInObject(type)).toBe(true),
+    )
+
+    it.each([
+        'application/xhtml+xml',
+        'image/svg+xml',
+        'text/xml',
+        'application/xml',
+        'text/html',
+        'application/octet-stream',
+        'application/x-shockwave-flash',
+        '',
+        undefined,
+    ])('refuses %s: it could be rendered as a document', type =>
+        expect(fileCanEmbedInObject(type)).toBe(false),
+    )
 })

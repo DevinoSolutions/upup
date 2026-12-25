@@ -3,7 +3,7 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { formatUiMessage as t } from '@useupup/core'
 import { cn } from '@useupup/core/internal'
 import { useUploaderI18n, useUploaderTheme } from '../context/uploader-context'
-import { fileGetIsImage, fileGetIsPdf, fileGetIsText, PREVIEW_MAX_TEXT_SIZE, PREVIEW_TEXT_TRUNCATE_LENGTH } from '@useupup/core/internal'
+import { fileCanEmbedInObject, fileGetIsImage, fileGetIsPdf, fileGetIsText, PREVIEW_MAX_TEXT_SIZE, PREVIEW_TEXT_TRUNCATE_LENGTH } from '@useupup/core/internal'
 
 const props = defineProps<{
     fileUrl: string
@@ -23,6 +23,8 @@ const { translations: tr } = useUploaderI18n()
 const isImage = computed(() => fileGetIsImage(props.fileType))
 const isPdf = computed(() => fileGetIsPdf(props.fileType, props.fileName))
 const isText = computed(() => fileGetIsText(props.fileType, props.fileName))
+// Not media: never opened from the blob: URL (it would render as a document).
+const canEmbed = computed(() => fileCanEmbedInObject(props.fileType))
 
 const isOversizedText = computed(
     () =>
@@ -161,7 +163,13 @@ function onContentClick(e: MouseEvent) {
                                     </template>
                                 </div>
                             </template>
-                            <template v-if="!isText">
+                            <div
+                                v-if="!isText && !canEmbed"
+                                class="upup-flex upup-h-full upup-w-full upup-items-center upup-justify-center upup-p-4 upup-text-sm"
+                            >
+                                {{ fileName }}
+                            </div>
+                            <template v-if="!isText && canEmbed">
                                 <object
                                     :data="fileUrl"
                                     width="100%"

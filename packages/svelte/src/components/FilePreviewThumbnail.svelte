@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Translations } from '@useupup/core'
 import type { InternalFlatClassNames } from '@useupup/core/internal'
-  import { fileGetExtension, fileGetIsPdf, fileGetIsText, fileIs3D, cn } from '@useupup/core/internal'
+  import { fileCanEmbedInObject, fileGetExtension, fileGetIsPdf, fileGetIsText, fileIs3D, cn } from '@useupup/core/internal'
   import FileIcon from './FileIcon.svelte'
 
   let {
@@ -31,13 +31,16 @@ import type { InternalFlatClassNames } from '@useupup/core/internal'
   const isPdf = $derived(fileGetIsPdf(fileType, fileName))
   // Text files render as a static doc icon (cross-framework parity).
   const isText = $derived(fileGetIsText(fileType, fileName))
+  // Only audio and video are handed to <object>; any other type would be rendered
+  // as a document from the picker's blob: URL, so it shows its icon instead.
+  const canEmbed = $derived(fileCanEmbedInObject(fileType))
 
   function onObjectLoad() {
     onUpdateCanPreview?.(true)
   }
 </script>
 
-{#if isPdf || is3D || isText}
+{#if isPdf || is3D || isText || !canEmbed}
   <!-- PDFs, 3D files, and text -> static icon -->
   <div class="upup-flex upup-flex-col upup-items-center upup-gap-2">
     <FileIcon {extension} class={slotClasses.fileIcon} />

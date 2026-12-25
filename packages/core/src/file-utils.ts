@@ -88,6 +88,22 @@ export function fileCanPreviewText(
     return fileSize <= PREVIEW_MAX_TEXT_SIZE
 }
 
+/**
+ * Whether the browser may be handed a picked file in an `<object>`/`<embed>`
+ * element. Only audio and video qualify: the element then plays the media and
+ * nothing in the file can run as a document. Anything else (an `.xhtml`, `.svg`
+ * or `.xml` file, a type the browser does not know) would be rendered as a
+ * DOCUMENT from the picker's `blob:` URL, which belongs to the embedding site's
+ * origin, so such a file shows its icon (or name) instead of being opened.
+ * Decided on the file's MIME type alone, because that is the Content-Type the
+ * `blob:` URL is served with; a file name can say anything.
+ */
+export function fileCanEmbedInObject(fileType: string | undefined): boolean {
+    if (!fileType) return false
+    const type = fileType.trim().toLowerCase()
+    return type.startsWith('video/') || type.startsWith('audio/')
+}
+
 export function fileGetIsImage(fileType?: string): boolean {
     return typeof fileType === 'string' && fileType.startsWith('image/')
 }

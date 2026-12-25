@@ -12,6 +12,7 @@ import { formatUiMessage as t } from '@useupup/core'
 import { cn } from '@useupup/core/internal'
 import { useUploaderI18n, useUploaderTheme } from '../context/UploaderContext'
 import {
+    fileCanEmbedInObject,
     fileGetIsImage,
     fileGetIsPdf,
     fileGetIsText,
@@ -219,17 +220,25 @@ export default memo(
                                             )}
                                         </div>
                                     )}
-                                    {!isText && (
-                                        <object
-                                            data={fileUrl}
-                                            width="100%"
-                                            height="100%"
-                                            name={fileName}
-                                            type={fileType}
-                                        >
-                                            <p>{tr.loading}</p>
-                                        </object>
-                                    )}
+                                    {!isText &&
+                                        fileCanEmbedInObject(fileType) && (
+                                            <object
+                                                data={fileUrl}
+                                                width="100%"
+                                                height="100%"
+                                                name={fileName}
+                                                type={fileType}
+                                            >
+                                                <p>{tr.loading}</p>
+                                            </object>
+                                        )}
+                                    {/* Not media: never opened from the blob: URL, only named. */}
+                                    {!isText &&
+                                        !fileCanEmbedInObject(fileType) && (
+                                            <div className="upup-flex upup-h-full upup-w-full upup-items-center upup-justify-center upup-p-4 upup-text-sm">
+                                                {fileName}
+                                            </div>
+                                        )}
                                 </>
                             )}
                         </div>

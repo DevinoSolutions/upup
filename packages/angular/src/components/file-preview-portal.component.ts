@@ -14,6 +14,7 @@ import {
 } from '@angular/platform-browser'
 import { type Translations } from '@useupup/core'
 import {
+    fileCanEmbedInObject,
     fileGetIsImage,
     fileGetIsPdf,
     fileGetIsText,
@@ -117,8 +118,16 @@ const TEXT_PREVIEW_MAX_BYTES = 1024 * 1024 // 1 MB cap — mirrors svelte portal
                                 </div>
                             }
 
-                            <!-- Native <object> fallback for svg/video/audio/etc. -->
-                            @if (!isText) {
+                            @if (!isText && !canEmbed) {
+                                <div
+                                    class="upup-flex upup-h-full upup-w-full upup-items-center upup-justify-center upup-p-4 upup-text-sm"
+                                >
+                                    {{ fileName }}
+                                </div>
+                            }
+
+                            <!-- Native <object> for audio and video only -->
+                            @if (!isText && canEmbed) {
                                 <object
                                     [data]="safeResourceUrl"
                                     width="100%"
@@ -179,6 +188,11 @@ export class FilePreviewPortalComponent implements OnInit, OnDestroy {
 
     get isText(): boolean {
         return fileGetIsText(this.fileType, this.fileName)
+    }
+
+    // Not media: never opened from the blob: URL (it would render as a document).
+    get canEmbed(): boolean {
+        return fileCanEmbedInObject(this.fileType)
     }
 
     get isDark(): boolean {
