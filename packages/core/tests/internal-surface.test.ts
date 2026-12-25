@@ -50,6 +50,7 @@ const EXPECTED_INTERNAL_VALUE_EXPORTS: string[] = [
     'escapeDriveQueryValue',
     'extensionFromMime',
     'fileAppendParams',
+    'fileCanEmbedInObject',
     'fileCanPreviewText',
     'fileFingerprint',
     'fileGetExtension',

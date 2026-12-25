@@ -25,6 +25,7 @@ export {
     fileGetIsImage,
     fileGetIsPdf,
     fileGetIsText,
+    fileCanEmbedInObject,
     fileCanPreviewText,
     fileGetExtension,
     fileIs3D,

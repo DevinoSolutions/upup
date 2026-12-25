@@ -1,6 +1,7 @@
 import { html, nothing } from 'lit-html'
 import type { TemplateResult } from 'lit-html'
 import {
+    fileCanEmbedInObject,
     fileGetExtension,
     fileGetIsPdf,
     fileGetIsText,
@@ -31,8 +32,10 @@ export function filePreviewThumbnail(
     // Text files render as a static doc icon (cross-framework parity).
     const isText = fileGetIsText(fileType, fileName)
 
-    if (isPdf || is3D || isText) {
-        // PDFs, 3D files, and text — static icon only
+    // Only audio and video are handed to <object>; any other type would be
+    // rendered as a document from the picker's blob: URL, so it shows its icon.
+    if (isPdf || is3D || isText || !fileCanEmbedInObject(fileType)) {
+        // PDFs, 3D files, text, and anything not embeddable — static icon only
         return html` <div
             class="upup-flex upup-flex-col upup-items-center upup-gap-2"
         >

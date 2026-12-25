@@ -1,6 +1,7 @@
 import { Component, Input, Output, EventEmitter, inject } from '@angular/core'
 import { DomSanitizer, type SafeResourceUrl } from '@angular/platform-browser'
 import {
+    fileCanEmbedInObject,
     fileGetExtension,
     fileGetIsPdf,
     fileGetIsText,
@@ -112,8 +113,14 @@ export class FilePreviewThumbnailComponent {
         return fileGetIsText(this.fileType, this.fileName)
     }
 
+    // Only audio and video are handed to <object>; any other type would be
+    // rendered as a document from the picker's blob: URL, so it shows its icon.
+    get canEmbed(): boolean {
+        return fileCanEmbedInObject(this.fileType)
+    }
+
     get isStaticIcon(): boolean {
-        return this.isPdf || this.is3D || this.isText
+        return this.isPdf || this.is3D || this.isText || !this.canEmbed
     }
 
     get iconWhenCanPreviewClass(): string {

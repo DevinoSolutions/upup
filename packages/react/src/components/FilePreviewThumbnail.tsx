@@ -3,6 +3,7 @@ import { cn } from '@useupup/core/internal'
 import type { Translations } from '@useupup/core'
 import type { InternalFlatClassNames } from '@useupup/core/internal'
 import {
+    fileCanEmbedInObject,
     fileGetExtension,
     fileGetIsPdf,
     fileGetIsText,
@@ -57,8 +58,16 @@ export default memo(
             [fileType, fileName],
         )
 
-        // PDFs, 3D files, and text → static icon (no inline embedding)
-        if (isPdf || is3D || isText) {
+        // Only audio and video are handed to <object>. Any other type would be
+        // rendered as a document from the picker's blob: URL, in the embedding
+        // site's origin, so it shows its icon instead.
+        const canEmbed = useMemo(
+            () => fileCanEmbedInObject(fileType),
+            [fileType],
+        )
+
+        // PDFs, 3D files, text, and anything not embeddable → static icon
+        if (isPdf || is3D || isText || !canEmbed) {
             return (
                 <div className="upup-flex upup-flex-col upup-items-center upup-gap-2">
                     <FileIcon

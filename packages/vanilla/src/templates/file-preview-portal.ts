@@ -2,6 +2,7 @@ import { html, nothing } from 'lit-html'
 import type { TemplateResult } from 'lit-html'
 import { formatUiMessage as t } from '@useupup/core'
 import {
+    fileCanEmbedInObject,
     fileGetIsImage,
     fileGetIsPdf,
     fileGetIsText,
@@ -238,7 +239,18 @@ ${textState.content}</pre>
                                           : nothing
                                   }
                                   ${
-                                      !isText
+                                      !isText && !fileCanEmbedInObject(fileType)
+                                          ? html`
+                                                <div
+                                                    class="upup-flex upup-h-full upup-w-full upup-items-center upup-justify-center upup-p-4 upup-text-sm"
+                                                >
+                                                    ${fileName}
+                                                </div>
+                                            `
+                                          : nothing
+                                  }
+                                  ${
+                                      !isText && fileCanEmbedInObject(fileType)
                                           ? html`
                                                 <object
                                                     data=${fileUrl}
