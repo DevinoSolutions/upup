@@ -177,6 +177,8 @@ function nativeToUploadFile(
         },
         ...(url !== undefined ? { url } : {}),
     }) as UploadFile
+    // Copied along when the app builds a new File from a listed one.
+    delete uploadFile.processedWith
 
     if (relativePath) {
         try {
@@ -439,8 +441,19 @@ export class FileManager {
     private toUploadFiles(
         admitted: Array<{ file: File; hash?: string }>,
     ): UploadFile[] {
+        const listed = new Set<File>(this.files.values())
         return admitted.map(({ file, hash }) => {
-            const uploadFile = nativeToUploadFile(file)
+            // The same File object added again gets a copy: writing a second id
+            // on it would take the id of the entry that is already there.
+            const { name, type, lastModified } = file
+            const uploadFile = nativeToUploadFile(
+                listed.has(file)
+                    ? Object.assign(
+                          new File([file], name, { type, lastModified }),
+                          file,
+                      )
+                    : file,
+            )
             return hash ? applyContentHash(uploadFile, hash) : uploadFile
         })
     }
@@ -593,7 +606,10 @@ export class FileManager {
     restore(entries: [string, UploadFile][]): void {
         this.files.clear()
         for (const [id, file] of entries) {
-            this.files.set(id, file)
+            this.files.set(
+                id,
+                file.id === id ? file : Object.assign(file, { id }),
+            )
         }
     }
 

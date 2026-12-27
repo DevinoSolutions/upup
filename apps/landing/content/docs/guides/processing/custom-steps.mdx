@@ -94,9 +94,9 @@ Two rules that example is demonstrating, both of which are easy to get wrong:
    a plain object and silently drops `File`'s blob slots — the result has no
    bytes. Build a real `new File([...])` and copy upup's own fields onto it with
    `Object.assign`, exactly as above.
-2. **Carry the identity fields across.** `id` in particular: upup tracks files by
-   it, and a step that returns a file with a fresh id detaches it from the entry
-   in the list.
+2. **Carry the identity fields across.** upup keeps the entry's own `id` and
+   fills in fields your `File` lacks, but copy them yourself so the next step
+   sees them.
 
 A step that only annotates a file — attaching metadata, computing a value — does
 not need to clone at all. Mutate `file.metadata` and return the same file, the

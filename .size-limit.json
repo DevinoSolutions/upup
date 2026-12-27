@@ -4,7 +4,7 @@
         "path": "packages/core/dist/**/*.js",
         "gzip": false,
         "brotli": false,
-        "limit": "435 KB"
+        "limit": "438 KB"
     },
     {
         "name": "@useupup/react",
