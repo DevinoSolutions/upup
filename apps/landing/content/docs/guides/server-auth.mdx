@@ -35,6 +35,10 @@ const handler = createUpupHandler({
     // Required. >= 16 chars, stable, high-entropy, and identical across
     // every server instance / worker. Generate with `openssl rand -hex 32`.
     uploadTokenSecret: process.env.UPUP_UPLOAD_TOKEN_SECRET!,
+    // Who may upload? Without this (or `auth`) every upload gets a 403,
+    // see "Secure by default" below.
+    // getSession stands for your own session lookup.
+    getUserId: async req => (await getSession(req))?.userId ?? null,
 })
 ```
 

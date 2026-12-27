@@ -31,6 +31,9 @@ const handler = createUpupHandler({
         // for MinIO / R2 / DigitalOcean Spaces / any S3-compatible provider.
     },
     uploadTokenSecret: process.env.UPUP_UPLOAD_TOKEN_SECRET,
+    // Who may upload? Your signed-in user's id, or null to refuse.
+    // getSession stands for your own session lookup.
+    getUserId: async req => (await getSession(req))?.userId ?? null,
 })
 ```
 

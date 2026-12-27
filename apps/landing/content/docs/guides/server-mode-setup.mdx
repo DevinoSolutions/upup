@@ -314,7 +314,9 @@ export const upupConfig: UpupServerConfig = {
         secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
     },
     uploadTokenSecret: process.env.UPUP_UPLOAD_TOKEN_SECRET!,
-    // providers, tokenStore, getUserId… as in step 2
+    // getSession stands for your own session lookup; null refuses the upload.
+    getUserId: async req => (await getSession(req))?.userId ?? null,
+    // providers, tokenStore: as in step 2
 }
 ```
 
@@ -647,6 +649,8 @@ const BUCKETS = {
 
 export default defineUpupConfig({
     uploadTokenSecret: process.env.UPUP_UPLOAD_TOKEN_SECRET,
+    // getSession stands for your own session lookup; null refuses the upload.
+    getUserId: async req => (await getSession(req))?.userId ?? null,
     storage: ctx => {
         // A continuation of a multipart upload: return the bucket it started in.
         if (ctx.storageId) return byIdentity(ctx.storageId)
