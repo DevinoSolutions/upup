@@ -249,7 +249,8 @@ upload is namespaced to the user who made it. Override that with `keyStrategy`.
 import { createUpupNextHandler } from '@useupup/next/server'
 import { upupConfig } from '@/lib/upup-config'
 
-export const { GET, POST, PUT, DELETE } = createUpupNextHandler(upupConfig)
+export const { GET, POST, PUT, DELETE, OPTIONS } =
+    createUpupNextHandler(upupConfig)
 ```
 
 The segment must be a catch-all, because the handler dispatches on the path

@@ -93,11 +93,11 @@ createUpupHandler({
 
 The signatures are exactly:
 
-| Option                  | Type                                        | Effect                                                                     |
-| ----------------------- | ------------------------------------------- | -------------------------------------------------------------------------- |
-| `auth`                  | `(req: Request) => Promise<boolean>`        | Global gate. `false` → `401 Unauthorized` before any route runs.           |
-| `getUserId`             | `(req: Request) => Promise<string \| null>` | Resolve the user. `null` → `401 Unauthenticated` inside the route.         |
-| `allowAnonymousUploads` | `boolean`                                   | Opt in to a shared anonymous namespace for `/presign` + `/multipart/init`. |
+| Option                  | Type                                        | Effect                                                                       |
+| ----------------------- | ------------------------------------------- | ---------------------------------------------------------------------------- |
+| `auth`                  | `(req: Request) => Promise<boolean>`        | Global gate. `false` → `401 Unauthorized` before any route runs.             |
+| `getUserId`             | `(req: Request) => Promise<string \| null>` | Resolve the user. No id (`null`, `undefined`, `''`) → `401 Unauthenticated`. |
+| `allowAnonymousUploads` | `boolean`                                   | Opt in to a shared anonymous namespace for `/presign` + `/multipart/init`.   |
 
 `auth` and `getUserId` compose: use `auth` as a coarse allow/deny gate and
 `getUserId` to scope storage and bind the upload token. If you set neither and

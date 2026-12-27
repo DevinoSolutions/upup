@@ -11,12 +11,13 @@ vi.mock('../src/handler', () => ({
 import { createUpupNextHandler } from '../src/next'
 
 describe('createUpupNextHandler', () => {
-    it('returns GET/POST/PUT/DELETE handlers', () => {
+    it('returns GET/POST/PUT/DELETE/OPTIONS handlers', () => {
         const h = createUpupNextHandler({} as never)
         expect(typeof h.GET).toBe('function')
         expect(typeof h.POST).toBe('function')
         expect(typeof h.PUT).toBe('function')
         expect(typeof h.DELETE).toBe('function')
+        expect(typeof h.OPTIONS).toBe('function')
     })
 
     it('normalizes the request origin before delegating (baseUrl)', async () => {

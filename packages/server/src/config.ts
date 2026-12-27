@@ -155,7 +155,8 @@ export type UpupServerConfig = {
 
     /**
      * Identify the authenticated user for OAuth + tokenStore scoping.
-     * Return null if the request has no authenticated user (OAuth will 401).
+     * Return null if the request has no authenticated user: uploads and OAuth
+     * answer 401. undefined and an empty string are refused the same way.
      * If omitted, falls back to a singleton 'default' user — fine for demos,
      * unsuitable for multi-tenant production.
      */
