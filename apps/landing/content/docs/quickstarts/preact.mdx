@@ -91,8 +91,16 @@ export const handler = createUpupHandler({
         region: process.env.S3_REGION!,
     },
     uploadTokenSecret: process.env.UPUP_UPLOAD_TOKEN_SECRET, // required, >= 16 chars
+    // Who may upload? Return your signed-in user's id, or null to refuse.
+    // getSession stands for your own session lookup.
+    getUserId: async req => (await getSession(req))?.userId ?? null,
 })
 ```
+
+Without `getUserId` (or `auth`) the handler starts, but it refuses every upload
+with `403 AUTH_REQUIRED`. To try it on your machine before you have sign-in, use
+`allowAnonymousUploads: true` instead and remove it before you deploy.
+[Server Auth](/docs/guides/server-auth/) explains the three options.
 
 See [Server Mode — Setup](/docs/guides/server-mode-setup/) for the full
 walkthrough: adapters for Next.js, Express, Fastify, and Hono; auth and user

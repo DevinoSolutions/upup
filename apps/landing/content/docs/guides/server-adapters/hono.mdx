@@ -121,6 +121,8 @@ app.all('/api/upup/*', c => {
             secretAccessKey: c.env.R2_SECRET_ACCESS_KEY,
         },
         uploadTokenSecret: c.env.UPUP_UPLOAD_TOKEN_SECRET,
+        // getSession stands for your own session lookup.
+        getUserId: async req => (await getSession(req))?.userId ?? null,
     } satisfies UpupServerConfig)
     return routes(c.req.raw)
 })

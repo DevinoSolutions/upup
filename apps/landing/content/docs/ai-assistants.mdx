@@ -46,8 +46,9 @@ Client mode (default): the browser uploads straight to your storage; your app re
   React example: import { UpupUploader } from '@useupup/react'; import '@useupup/react/styles'
                  <UpupUploader provider="aws" uploadEndpoint="/api/upload-token" />
 Server mode: point the uploader at @useupup/server with mode="server" serverUrl="/api/upup".
-  createUpupHandler({ storage: { type: 'aws', bucket, region }, uploadTokenSecret })
+  createUpupHandler({ storage: { type: 'aws', bucket, region }, uploadTokenSecret, getUserId })
   — uploadTokenSecret is REQUIRED and must be >= 16 chars, or it throws at construction.
+  — getUserId: async (req) => user id or null. Without getUserId or auth every upload is refused with 403 AUTH_REQUIRED; allowAnonymousUploads: true is for local try-outs only.
 Sources: local drag-and-drop, URL/link import, camera, screen capture, and cloud drives (Google Drive, OneDrive, Dropbox, Box).
 Optional: image compression, HEIC conversion, resumable uploads (tus or S3 multipart), ICU i18n, theming. Image editor is React/Preact only.
 Quickstarts: https://useupup.com/docs/quickstarts/<react|vue|svelte|angular|vanilla|preact|next>/

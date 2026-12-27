@@ -41,6 +41,11 @@ export const { GET, POST, PUT, DELETE } = createUpupNextHandler(
         // REQUIRED — HMAC-signs upload tokens. Must be ≥16 chars and identical
         // on every instance; the handler THROWS at construction time without it.
         uploadTokenSecret: process.env.UPUP_UPLOAD_TOKEN_SECRET!,
+        // Who may upload? Your signed-in user's id, or null to refuse.
+        // Without getUserId (or auth) every upload gets 403 AUTH_REQUIRED.
+        // Local try-out without sign-in: allowAnonymousUploads: true
+        // getSession stands for your own session lookup.
+        getUserId: async req => (await getSession(req))?.userId ?? null,
     }),
 )
 ```
@@ -61,6 +66,12 @@ export default createUpupPagesHandler(
         },
         // REQUIRED (≥16 chars) — the handler throws at construction without it.
         uploadTokenSecret: process.env.UPUP_UPLOAD_TOKEN_SECRET!,
+        // Who may upload? Your signed-in user's id, or null to refuse.
+        // Without getUserId (or auth) every upload gets 403 AUTH_REQUIRED.
+        // Local try-out without sign-in: allowAnonymousUploads: true
+        // getSession stands for your own session lookup.
+        // req is a web Request here, not NextApiRequest.
+        getUserId: async req => (await getSession(req))?.userId ?? null,
     }),
 )
 ```
