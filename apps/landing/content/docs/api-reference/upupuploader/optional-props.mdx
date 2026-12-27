@@ -308,7 +308,7 @@ The multipart form takes `thresholdBytes`, `chunkSizeBytes`, `persist`, `retryDe
 
 ### `uploadEndpointHeaders`
 
-`uploadEndpointHeaders?: Record<string, string> | (() => Record<string, string> | Promise<Record<string, string>>)` — no default.
+`uploadEndpointHeaders?: Record<string, string> | (() => Record<string, string> | Promise<Record<string, string>>)` â€” no default.
 
 Headers sent with each `uploadEndpoint` request, such as the signed-in user's `Authorization`. Pass a function to read a fresh token every time: it is called before every request, so a refreshed token is picked up. Ignored when `uploadEndpoint` is not set.
 
@@ -323,9 +323,9 @@ Headers sent with each `uploadEndpoint` request, such as the signed-in user's `A
 
 ### `uploadStrategy`
 
-`uploadStrategy?: UploadStrategy` — no default.
+`uploadStrategy?: UploadStrategy` â€” no default.
 
-Uploads each file with your own code instead of a presigned PUT, for storage SDKs that upload from the browser with the user's session (Supabase, Firebase, Appwrite). It is the upload target: no presign request is made, and upup still drives the queue, retries, progress, pause and cancel. Do not combine it with `uploadEndpoint`, `serverUrl`, a tus endpoint or a multipart `resumable` config — upload then fails with `AMBIGUOUS_UPLOAD_TARGET`.
+Uploads each file with your own code instead of a presigned PUT, for storage SDKs that upload from the browser with the user's session (Supabase, Firebase, Appwrite). It is the upload target: no presign request is made, and upup still drives the queue, retries, progress, pause and cancel. Do not combine it with `uploadEndpoint`, `serverUrl`, a tus endpoint or a multipart `resumable` config â€” upload then fails with `AMBIGUOUS_UPLOAD_TARGET`.
 
 ```tsx
 <UpupUploader
