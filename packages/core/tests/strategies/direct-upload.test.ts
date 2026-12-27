@@ -256,6 +256,22 @@ describe('DirectUpload — HTTP error', () => {
         const err = await promise.catch(e => e)
         expect(err.code).toBe('SignatureDoesNotMatch')
     })
+
+    it('reports the status when storage answers with an HTML error page', async () => {
+        const fakeXhr = makeFakeXhr(413, 'Payload Too Large')
+        fakeXhr.responseText = '<html><body>413</body></html>'
+        vi.stubGlobal('XMLHttpRequest', function () {
+            return fakeXhr
+        })
+
+        const promise = new DirectUpload().upload(FILE, CREDENTIALS, {
+            onProgress: vi.fn(),
+            signal: makeAbortController().signal,
+        })
+        fakeXhr._triggerLoad()
+        const err = await promise.catch(e => e)
+        expect(err.message).toBe('413 Payload Too Large')
+    })
 })
 
 // ─────────────────────────────────────────────

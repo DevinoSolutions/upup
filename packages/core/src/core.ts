@@ -101,11 +101,24 @@ function surfaceRefusalHookFailure(err: unknown): void {
     console.error('[upup] a refusal hook threw', err)
 }
 
+/** The options that shape the auto-pipeline. */
+const PIPELINE_FLAGS = [
+    'heicConversion',
+    'stripExifData',
+    'imageCompression',
+    'thumbnailGenerator',
+    'checksumVerification',
+] as const
+
 export class UpupCore {
     private emitter = new EventEmitter<CoreEvents>()
     private pluginManager = new PluginManager()
     private fileManager: FileManager
     private pipelineEngine: PipelineEngine | null = null
+    /** Files whose content changed while the pipeline worked on them. */
+    private replacedMeanwhile = new Set<string>()
+    /** `options.pipeline` as it was at construction: a later one has no effect. */
+    private customPipeline: CoreOptions['pipeline']
     private uploadManager: UploadManager | null = null
     private _status: UploadStatus = UploadStatus.IDLE
     private _error: Error | null = null
@@ -134,6 +147,7 @@ export class UpupCore {
 
         this.fileManager = new FileManager(this.fileManagerOptions())
 
+        this.customPipeline = options.pipeline
         if (options.pipeline) {
             this.pipelineEngine = new PipelineEngine(options.pipeline)
         }
@@ -185,6 +199,13 @@ export class UpupCore {
                         : (navigator as { onLine?: boolean }).onLine
                 if (onLine === false) {
                     return // went offline again before the timer fired
+                }
+                // The interrupted run can still wait for its presign answer,
+                // which no abort reaches. resume() would do nothing now, so
+                // try again when that run has ended.
+                if (this.activeRun) {
+                    void this.activeRun.catch(() => undefined).finally(onOnline)
+                    return
                 }
                 this.offlinePausedRun = false
                 if (this._status !== UploadStatus.PAUSED) return
@@ -540,13 +561,6 @@ export class UpupCore {
     /** Update options after construction (e.g. when React props change). */
     updateOptions(partial: Partial<CoreOptions>): void {
         const hadCrashRecovery = this.crashRecovery != null
-        const PIPELINE_FLAGS = [
-            'heicConversion',
-            'stripExifData',
-            'imageCompression',
-            'thumbnailGenerator',
-            'checksumVerification',
-        ] as const
         // Compare values, not presence: framework packages pass the whole
         // options object on every re-render, so a flag being present in the
         // partial says nothing about whether it changed.
@@ -560,7 +574,7 @@ export class UpupCore {
         // Invalidate the cached auto-pipeline when a flag that shapes it changes, so the next
         // upload() rebuilds from the new flags — unless an explicit pipeline was supplied
         // (that is construction-only). (F-151)
-        if (pipelineFlagChanged && !this.options.pipeline) {
+        if (pipelineFlagChanged && !this.customPipeline) {
             this.pipelineEngine = null
         }
 
@@ -650,12 +664,11 @@ export class UpupCore {
                 this.emitter.emit('state-change', { progress: this.progress })
             },
             onFileComplete: (file, result) => {
-                if (
-                    this.pauseRequested ||
-                    this.cancelRequested ||
-                    this.destroyed
-                )
-                    return
+                // A pause is no reason to ignore the result: a transfer that
+                // could not be stopped any more (a custom strategy that does
+                // not watch `signal`) has stored the file. Without its key the
+                // file would be sent a second time on resume.
+                if (this.cancelRequested || this.destroyed) return
                 const updated = this.fileManager.updateFile(file.id, {
                     key: result.key,
                     status: UploadStatus.SUCCESSFUL,
@@ -766,6 +779,157 @@ export class UpupCore {
         this.cancelRequested = false
     }
 
+    /** Names the steps a file has to go through; empty when there are none. A
+     *  file with the same name in `processedWith` has been through them. */
+    private pipelineName(): string {
+        const { customPipeline } = this
+        if (customPipeline)
+            return `custom:${customPipeline.map(s => s.name).join()}`
+        const flags = PIPELINE_FLAGS.map(flag => this.options[flag] || false)
+        return flags.some(Boolean) ? JSON.stringify(flags) : ''
+    }
+
+    private unprocessed(
+        files: UploadFile[],
+        name = this.pipelineName(),
+    ): UploadFile[] {
+        if (name === '') return []
+        return files.filter(
+            file => file.key == null && file.processedWith !== name,
+        )
+    }
+
+    private pendingFiles(): UploadFile[] {
+        return [...this.files.values()].filter(file => file.key == null)
+    }
+
+    /** Run the pipeline over every file that still needs uploading and has not
+     *  been through it, or only over `fileId`. */
+    private async processFiles(fileId?: string): Promise<void> {
+        // Build auto-pipeline lazily from boolean options if no explicit pipeline.
+        // updateOptions() can change a flag during any await below. This run then
+        // keeps the engine it started with, and the name of that engine's steps:
+        // the files are done again with the new ones (see mustProcess).
+        const name = this.pipelineName()
+        let engine = this.pipelineEngine
+        if (!engine) {
+            const autoSteps = await buildAutoPipeline({ ...this.options })
+            if (name === '' && autoSteps.length === 0) return
+            engine = new PipelineEngine(autoSteps)
+            if (name === this.pipelineName()) this.pipelineEngine = engine
+        }
+
+        const translator = createTranslator({
+            bundle: resolveLocaleBundle(this.options.locale) ?? enUS,
+            fallback: enUS,
+        })
+        const provider = await this.maybeCreateWorkerProvider(engine.stepCount)
+        this.workerProvider = provider
+        try {
+            const context: PipelineContext = {
+                files: this.files,
+                options: this.options as Record<string, unknown>,
+                emit: (event, data) => {
+                    this.emitter.emit(event, data)
+                },
+                t: (key: string, vars?: Record<string, unknown>) =>
+                    translator(key as Parameters<typeof translator>[0], vars),
+                worker: provider
+                    ? {
+                          execute: <T>(task: {
+                              type: string
+                              data: ArrayBuffer
+                              params?: Record<string, unknown>
+                          }) => provider.execute<T>(task),
+                      }
+                    : undefined,
+            }
+            const pending = this.unprocessed(this.pendingFiles(), name).filter(
+                file => fileId === undefined || file.id === fileId,
+            )
+            await this.processBatch(engine, name, pending, context)
+        } finally {
+            provider?.terminate()
+            this.workerProvider = null
+        }
+    }
+
+    private async processBatch(
+        engine: PipelineEngine,
+        name: string,
+        files: UploadFile[],
+        context: PipelineContext,
+    ): Promise<void> {
+        this.replacedMeanwhile.clear()
+        const processed = await engine.processAll(files, context)
+        processed.forEach((result, index) => {
+            const source = files[index]
+            // Removed or replaced in the meantime: the old result must not come
+            // back.
+            if (
+                !source ||
+                !this.files.has(source.id) ||
+                this.replacedMeanwhile.has(source.id)
+            )
+                return
+            // A custom step may return a bare File, or one with its own id. It
+            // stays the same entry of the list.
+            if (result.id !== source.id) {
+                const { id, relativePath } = source
+                const own = Object.assign({ relativePath }, source, result)
+                Object.assign(result, own, { id })
+            }
+            result.processedWith = name
+            this.fileManager.applyProcessed([result])
+        })
+    }
+
+    /** Whether a file that is about to be sent has not been through the steps.
+     *  Asked again after every pass, because one can be added or replaced while
+     *  the others are processed, and with no await between the last answer and
+     *  the start of the transfers. */
+    private mustProcess(fileId?: string): boolean {
+        return (
+            !this.runWasInterrupted() &&
+            this.unprocessed(this.pendingFiles()).some(
+                file => fileId === undefined || file.id === fileId,
+            )
+        )
+    }
+
+    /** Send files in a resumed or retried run. Files that never went through the
+     *  pipeline go through it first: added while the upload was paused, or left
+     *  over when a step failed. */
+    private processThenUpload(
+        files: UploadFile[],
+        fileId?: string,
+    ): Promise<UploadFile[]> {
+        return this.unprocessed(files).length === 0
+            ? this.uploadFiles(files)
+            : this.processAndUpload(files, fileId)
+    }
+
+    private async processAndUpload(
+        files: UploadFile[],
+        fileId?: string,
+    ): Promise<UploadFile[]> {
+        this._status = UploadStatus.PROCESSING
+        this.emitter.emit('state-change', { status: this._status })
+        while (this.mustProcess(fileId)) await this.processFiles(fileId)
+        if (this.runWasInterrupted()) return [...this.files.values()]
+        this._status = UploadStatus.UPLOADING
+        this.emitter.emit('state-change', { status: this._status })
+        // Files that were added in the meantime go along, as in upload().
+        const targets = new Set(files.map(file => file.id))
+        return this.uploadFiles(
+            [...this.files.values()].filter(
+                file =>
+                    targets.has(file.id) ||
+                    (fileId === undefined && file.key == null),
+            ),
+        )
+    }
+
     private async runUpload(): Promise<UploadFile[]> {
         this.resetRunFlags()
         this._status = UploadStatus.PROCESSING
@@ -773,63 +937,8 @@ export class UpupCore {
         this.emitter.emit('state-change', { status: this._status })
 
         try {
-            // Build auto-pipeline lazily from boolean options if no explicit pipeline
-            if (!this.pipelineEngine) {
-                const autoSteps = await buildAutoPipeline(this.options)
-                if (autoSteps.length > 0) {
-                    this.pipelineEngine = new PipelineEngine(autoSteps)
-                }
-            }
-
-            // This run keeps the engine it starts with. updateOptions() can
-            // clear `this.pipelineEngine` during the awaits below (a pipeline
-            // flag changed), and reading the field again after them crashed
-            // the run on null.
-            const engine = this.pipelineEngine
-            if (engine) {
-                const translator = createTranslator({
-                    bundle: resolveLocaleBundle(this.options.locale) ?? enUS,
-                    fallback: enUS,
-                })
-                const provider = await this.maybeCreateWorkerProvider(
-                    engine.stepCount,
-                )
-                this.workerProvider = provider
-                try {
-                    const context: PipelineContext = {
-                        files: this.files,
-                        options: this.options as Record<string, unknown>,
-                        emit: (event, data) => {
-                            this.emitter.emit(event, data)
-                        },
-                        t: (key: string, vars?: Record<string, unknown>) =>
-                            translator(
-                                key as Parameters<typeof translator>[0],
-                                vars,
-                            ),
-                        worker: provider
-                            ? {
-                                  execute: <T>(task: {
-                                      type: string
-                                      data: ArrayBuffer
-                                      params?: Record<string, unknown>
-                                  }) => provider.execute<T>(task),
-                              }
-                            : undefined,
-                    }
-                    // Only process files that still need uploading — re-running
-                    // upload() after a partial/complete run must not re-process
-                    // (or below, re-PUT) files that already succeeded (F-810).
-                    const processed = await engine.processAll(
-                        [...this.files.values()].filter(f => f.key == null),
-                        context,
-                    )
-                    this.fileManager.applyProcessed(processed)
-                } finally {
-                    provider?.terminate()
-                    this.workerProvider = null
-                }
-            }
+            do await this.processFiles()
+            while (this.mustProcess())
 
             // A pause or cancel can land DURING the PROCESSING phase — the
             // offline handler firing, or the user acting, before uploadManager
@@ -863,34 +972,63 @@ export class UpupCore {
                 [...this.files.values()].filter(f => f.key == null),
             )
 
-            this._status = UploadStatus.SUCCESSFUL
-            this._error = null
-            this.emitter.emit('upload-all-complete', [...this.files.values()])
-            this.emitter.emit('state-change', { status: this._status })
-            this.queueCrashRecoveryClear().catch(
-                this.warnCrashRecoveryFailure('clear'),
-            )
-
+            this.settleRun()
             return [...this.files.values()]
         } catch (error) {
             const err =
                 error instanceof Error ? error : new Error(String(error))
             this.uploadManager = null
-            if (this.pauseRequested) {
-                this._status = UploadStatus.PAUSED
-                this._error = null
-                this.emitter.emit('state-change', { status: this._status })
-                return [...this.files.values()]
-            }
-            if (this.cancelRequested || this.destroyed) {
-                this._status = UploadStatus.IDLE
-                this._error = null
-                this.emitter.emit('state-change', { status: this._status })
+            if (this.runWasInterrupted()) {
+                this.settleRun()
                 return [...this.files.values()]
             }
             this.terminalRunFailure(err)
             throw err
         }
+    }
+
+    /** Whether the person (or the offline handler) stopped the current run. */
+    private runWasInterrupted(): boolean {
+        return this.pauseRequested || this.cancelRequested || this.destroyed
+    }
+
+    /**
+     * The single ending of a run that did not fail, shared by all three run
+     * flavors (runUpload / runRetry / resume). Only a run whose files are all
+     * stored may report success. A run can also get here with files left over:
+     * cancelled or paused while a transfer was no longer stoppable, or with a
+     * file that was added after the transfers had started.
+     */
+    private settleRun(): void {
+        const files = [...this.files.values()]
+        const cancelled = this.cancelRequested || this.destroyed
+        // An emptied list is no success when the person paused and then removed
+        // every file.
+        const allStored =
+            (files.length > 0 || !this.pauseRequested) &&
+            files.every(
+                file =>
+                    file.key != null || file.status === UploadStatus.SUCCESSFUL,
+            )
+        this._error = null
+        if (cancelled) {
+            // cancel() and destroy() have set the status already. A snapshot can
+            // have been restored since then; its status stays.
+            if (isUploadActive(this._status)) this._status = UploadStatus.IDLE
+        } else if (allStored) {
+            this._status = UploadStatus.SUCCESSFUL
+            // Consumers learn that a run is over, and read the keys, from this
+            // event.
+            this.emitter.emit('upload-all-complete', files)
+            this.queueCrashRecoveryClear().catch(
+                this.warnCrashRecoveryFailure('clear'),
+            )
+        } else {
+            this._status = this.pauseRequested
+                ? UploadStatus.PAUSED
+                : UploadStatus.IDLE
+        }
+        this.emitter.emit('state-change', { status: this._status })
     }
 
     /**
@@ -916,6 +1054,9 @@ export class UpupCore {
 
     replaceFile(id: string, file: File | UploadFile): void {
         const next = this.fileManager.replaceFile(id, file)
+        // New content, for example from the image editor, is not processed yet.
+        delete next.processedWith
+        this.replacedMeanwhile.add(id)
         this.emitter.emit('file-replaced', { file: next })
         this.emitter.emit('state-change', { files: this.files })
     }
@@ -959,7 +1100,7 @@ export class UpupCore {
                 UpupErrorCode.BAD_REQUEST,
             )
         if (this.activeRun) return
-        this.pauseRequested = false
+        this.resetRunFlags()
         this.offlinePausedRun = false
         this._status = UploadStatus.UPLOADING
         this.emitter.emit('upload-resume', {})
@@ -967,37 +1108,16 @@ export class UpupCore {
 
         const incomplete = [...this.files.values()].filter(f => f.key == null)
         if (incomplete.length > 0 && this.hasUploadTarget()) {
-            const run = this.uploadFiles(incomplete)
+            const run = this.processThenUpload(incomplete)
             this.activeRun = run
             run.then(() => {
-                const allComplete = [...this.files.values()].every(
-                    file => file.key != null,
-                )
-                this._status = allComplete
-                    ? UploadStatus.SUCCESSFUL
-                    : UploadStatus.IDLE
-                // A run that finishes here is as complete as one that
-                // finishes in runUpload or runRetry, and consumers learn a
-                // run is over (and read the keys) from upload-all-complete.
-                // Without it an upload resumed after an offline drop or a
-                // pause stored its bytes and reported nothing.
-                if (allComplete) {
-                    this.emitter.emit('upload-all-complete', [
-                        ...this.files.values(),
-                    ])
-                    this.queueCrashRecoveryClear().catch(
-                        this.warnCrashRecoveryFailure('clear'),
-                    )
-                }
-                this.emitter.emit('state-change', { status: this._status })
+                this.settleRun()
             })
                 .catch((err: unknown) => {
-                    if (
-                        this.pauseRequested ||
-                        this.cancelRequested ||
-                        this.destroyed
-                    )
+                    if (this.runWasInterrupted()) {
+                        this.settleRun()
                         return
+                    }
                     this.terminalRunFailure(
                         err instanceof Error ? err : new Error(String(err)),
                     )
@@ -1017,23 +1137,7 @@ export class UpupCore {
         // would have reached. Scoped to `incomplete.length === 0`: a non-empty
         // list with no upload target is a different case that keeps its
         // just-set status, and an empty core has nothing to settle.
-        if (incomplete.length === 0 && this.files.size > 0) {
-            const allComplete = [...this.files.values()].every(
-                file => file.key != null,
-            )
-            this._status = allComplete
-                ? UploadStatus.SUCCESSFUL
-                : UploadStatus.IDLE
-            if (allComplete) {
-                this.emitter.emit('upload-all-complete', [
-                    ...this.files.values(),
-                ])
-                this.queueCrashRecoveryClear().catch(
-                    this.warnCrashRecoveryFailure('clear'),
-                )
-            }
-            this.emitter.emit('state-change', { status: this._status })
-        }
+        if (incomplete.length === 0 && this.files.size > 0) this.settleRun()
     }
 
     cancel(): void {
@@ -1088,32 +1192,26 @@ export class UpupCore {
             return [...this.files.values()]
         }
 
+        // A pause or cancel of the run before this one is over. Left set, it
+        // would hide what happens to this run's files.
+        this.resetRunFlags()
         this._status = UploadStatus.UPLOADING
         this._error = null
         this.emitter.emit('upload-start', { retry: true, fileId })
         this.emitter.emit('state-change', { status: this._status })
 
         try {
-            const uploaded = await this.uploadFiles(files)
-            const allComplete = [...this.files.values()].every(
-                file => file.key != null,
-            )
-            this._status = allComplete
-                ? UploadStatus.SUCCESSFUL
-                : UploadStatus.IDLE
-            if (allComplete) {
-                this.emitter.emit('upload-all-complete', [
-                    ...this.files.values(),
-                ])
-                this.queueCrashRecoveryClear().catch(
-                    this.warnCrashRecoveryFailure('clear'),
-                )
-            }
-            this.emitter.emit('state-change', { status: this._status })
+            const uploaded = await this.processThenUpload(files, fileId)
+            this.settleRun()
             return uploaded
         } catch (error) {
             const err =
                 error instanceof Error ? error : new Error(String(error))
+            if (this.runWasInterrupted()) {
+                this.uploadManager = null
+                this.settleRun()
+                return [...this.files.values()]
+            }
             this.terminalRunFailure(err)
             throw err
         }
@@ -1165,6 +1263,7 @@ export class UpupCore {
         files: [string, UploadFile][]
         status: UploadStatus
     }): void {
+        for (const [id] of snapshot.files) this.replacedMeanwhile.add(id)
         this.fileManager.restore(snapshot.files)
         this._status = snapshot.status
         this.emitter.emit('state-change', {

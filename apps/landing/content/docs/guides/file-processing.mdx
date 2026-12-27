@@ -62,11 +62,13 @@ A few mechanics worth knowing:
 
 - **Each step is loaded on demand.** A step you don't enable is never imported,
   so it stays out of your bundle.
-- **The pipeline runs once per upload run**, during the `PROCESSING` status,
-  before any network request. Files are processed one at a time, and steps run
-  sequentially within a file.
+- **Each file goes through the pipeline once**, during the `PROCESSING` status,
+  before it is sent. That includes files added during a pause, and Retry after a
+  failed step. It runs again only if you replace the file or change a processing
+  option. Files are processed one at a time, and steps run sequentially within a
+  file.
 - **Only files that haven't uploaded yet are processed.** Calling `upload()`
-  again after adding more files re-processes only the new ones.
+  again after adding more files processes only the new ones.
 - **A step can decline a file.** Each step carries a `shouldProcess` predicate;
   the image steps skip anything whose MIME type isn't `image/*`.
 

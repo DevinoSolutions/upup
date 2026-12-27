@@ -70,6 +70,11 @@ export class ServerTransfer {
                 statusText: response.statusText,
                 body,
                 kind: 'network',
+                // The message is shown to the person who uploads: an HTML error
+                // page from a proxy or a wrong address says nothing there.
+                ignoreErrorPageBody: true,
+                fallbackMessage:
+                    `Upload server answered ${response.status} ${response.statusText}`.trim(),
             })
             throw err
         }
