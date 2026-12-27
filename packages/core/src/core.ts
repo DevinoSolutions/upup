@@ -186,6 +186,13 @@ export class UpupCore {
                 if (onLine === false) {
                     return // went offline again before the timer fired
                 }
+                // The interrupted run can still wait for its presign answer,
+                // which no abort reaches. resume() would do nothing now, so
+                // try again when that run has ended.
+                if (this.activeRun) {
+                    void this.activeRun.catch(() => undefined).finally(onOnline)
+                    return
+                }
                 this.offlinePausedRun = false
                 if (this._status !== UploadStatus.PAUSED) return
                 this.resume()
@@ -650,12 +657,11 @@ export class UpupCore {
                 this.emitter.emit('state-change', { progress: this.progress })
             },
             onFileComplete: (file, result) => {
-                if (
-                    this.pauseRequested ||
-                    this.cancelRequested ||
-                    this.destroyed
-                )
-                    return
+                // A pause is no reason to ignore the result: a transfer that
+                // could not be stopped any more (a custom strategy that does
+                // not watch `signal`) has stored the file. Without its key the
+                // file would be sent a second time on resume.
+                if (this.cancelRequested || this.destroyed) return
                 const updated = this.fileManager.updateFile(file.id, {
                     key: result.key,
                     status: UploadStatus.SUCCESSFUL,
@@ -863,34 +869,63 @@ export class UpupCore {
                 [...this.files.values()].filter(f => f.key == null),
             )
 
-            this._status = UploadStatus.SUCCESSFUL
-            this._error = null
-            this.emitter.emit('upload-all-complete', [...this.files.values()])
-            this.emitter.emit('state-change', { status: this._status })
-            this.queueCrashRecoveryClear().catch(
-                this.warnCrashRecoveryFailure('clear'),
-            )
-
+            this.settleRun()
             return [...this.files.values()]
         } catch (error) {
             const err =
                 error instanceof Error ? error : new Error(String(error))
             this.uploadManager = null
-            if (this.pauseRequested) {
-                this._status = UploadStatus.PAUSED
-                this._error = null
-                this.emitter.emit('state-change', { status: this._status })
-                return [...this.files.values()]
-            }
-            if (this.cancelRequested || this.destroyed) {
-                this._status = UploadStatus.IDLE
-                this._error = null
-                this.emitter.emit('state-change', { status: this._status })
+            if (this.runWasInterrupted()) {
+                this.settleRun()
                 return [...this.files.values()]
             }
             this.terminalRunFailure(err)
             throw err
         }
+    }
+
+    /** Whether the person (or the offline handler) stopped the current run. */
+    private runWasInterrupted(): boolean {
+        return this.pauseRequested || this.cancelRequested || this.destroyed
+    }
+
+    /**
+     * The single ending of a run that did not fail, shared by all three run
+     * flavors (runUpload / runRetry / resume). Only a run whose files are all
+     * stored may report success. A run can also get here with files left over:
+     * cancelled or paused while a transfer was no longer stoppable, or with a
+     * file that was added after the transfers had started.
+     */
+    private settleRun(): void {
+        const files = [...this.files.values()]
+        const cancelled = this.cancelRequested || this.destroyed
+        // An emptied list is no success when the person paused and then removed
+        // every file.
+        const allStored =
+            (files.length > 0 || !this.pauseRequested) &&
+            files.every(
+                file =>
+                    file.key != null || file.status === UploadStatus.SUCCESSFUL,
+            )
+        this._error = null
+        if (cancelled) {
+            // cancel() and destroy() have set the status already. A snapshot can
+            // have been restored since then; its status stays.
+            if (isUploadActive(this._status)) this._status = UploadStatus.IDLE
+        } else if (allStored) {
+            this._status = UploadStatus.SUCCESSFUL
+            // Consumers learn that a run is over, and read the keys, from this
+            // event.
+            this.emitter.emit('upload-all-complete', files)
+            this.queueCrashRecoveryClear().catch(
+                this.warnCrashRecoveryFailure('clear'),
+            )
+        } else {
+            this._status = this.pauseRequested
+                ? UploadStatus.PAUSED
+                : UploadStatus.IDLE
+        }
+        this.emitter.emit('state-change', { status: this._status })
     }
 
     /**
@@ -959,7 +994,7 @@ export class UpupCore {
                 UpupErrorCode.BAD_REQUEST,
             )
         if (this.activeRun) return
-        this.pauseRequested = false
+        this.resetRunFlags()
         this.offlinePausedRun = false
         this._status = UploadStatus.UPLOADING
         this.emitter.emit('upload-resume', {})
@@ -970,34 +1005,13 @@ export class UpupCore {
             const run = this.uploadFiles(incomplete)
             this.activeRun = run
             run.then(() => {
-                const allComplete = [...this.files.values()].every(
-                    file => file.key != null,
-                )
-                this._status = allComplete
-                    ? UploadStatus.SUCCESSFUL
-                    : UploadStatus.IDLE
-                // A run that finishes here is as complete as one that
-                // finishes in runUpload or runRetry, and consumers learn a
-                // run is over (and read the keys) from upload-all-complete.
-                // Without it an upload resumed after an offline drop or a
-                // pause stored its bytes and reported nothing.
-                if (allComplete) {
-                    this.emitter.emit('upload-all-complete', [
-                        ...this.files.values(),
-                    ])
-                    this.queueCrashRecoveryClear().catch(
-                        this.warnCrashRecoveryFailure('clear'),
-                    )
-                }
-                this.emitter.emit('state-change', { status: this._status })
+                this.settleRun()
             })
                 .catch((err: unknown) => {
-                    if (
-                        this.pauseRequested ||
-                        this.cancelRequested ||
-                        this.destroyed
-                    )
+                    if (this.runWasInterrupted()) {
+                        this.settleRun()
                         return
+                    }
                     this.terminalRunFailure(
                         err instanceof Error ? err : new Error(String(err)),
                     )
@@ -1017,23 +1031,7 @@ export class UpupCore {
         // would have reached. Scoped to `incomplete.length === 0`: a non-empty
         // list with no upload target is a different case that keeps its
         // just-set status, and an empty core has nothing to settle.
-        if (incomplete.length === 0 && this.files.size > 0) {
-            const allComplete = [...this.files.values()].every(
-                file => file.key != null,
-            )
-            this._status = allComplete
-                ? UploadStatus.SUCCESSFUL
-                : UploadStatus.IDLE
-            if (allComplete) {
-                this.emitter.emit('upload-all-complete', [
-                    ...this.files.values(),
-                ])
-                this.queueCrashRecoveryClear().catch(
-                    this.warnCrashRecoveryFailure('clear'),
-                )
-            }
-            this.emitter.emit('state-change', { status: this._status })
-        }
+        if (incomplete.length === 0 && this.files.size > 0) this.settleRun()
     }
 
     cancel(): void {
@@ -1088,6 +1086,9 @@ export class UpupCore {
             return [...this.files.values()]
         }
 
+        // A pause or cancel of the run before this one is over. Left set, it
+        // would hide what happens to this run's files.
+        this.resetRunFlags()
         this._status = UploadStatus.UPLOADING
         this._error = null
         this.emitter.emit('upload-start', { retry: true, fileId })
@@ -1095,25 +1096,16 @@ export class UpupCore {
 
         try {
             const uploaded = await this.uploadFiles(files)
-            const allComplete = [...this.files.values()].every(
-                file => file.key != null,
-            )
-            this._status = allComplete
-                ? UploadStatus.SUCCESSFUL
-                : UploadStatus.IDLE
-            if (allComplete) {
-                this.emitter.emit('upload-all-complete', [
-                    ...this.files.values(),
-                ])
-                this.queueCrashRecoveryClear().catch(
-                    this.warnCrashRecoveryFailure('clear'),
-                )
-            }
-            this.emitter.emit('state-change', { status: this._status })
+            this.settleRun()
             return uploaded
         } catch (error) {
             const err =
                 error instanceof Error ? error : new Error(String(error))
+            if (this.runWasInterrupted()) {
+                this.uploadManager = null
+                this.settleRun()
+                return [...this.files.values()]
+            }
             this.terminalRunFailure(err)
             throw err
         }
