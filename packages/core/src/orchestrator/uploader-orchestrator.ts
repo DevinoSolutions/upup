@@ -12,6 +12,7 @@ import {
 import type { UploadResult } from '../contracts-strategies'
 import { UpupValidationError } from '../errors'
 import { UpupUploadBatchError } from '../upload-manager'
+import { overallProgress } from './overall-progress'
 import { computeSpeedEta, type SpeedSample } from './upload-speed'
 import { describeUploadFailure } from './upload-failure-reason'
 
@@ -141,6 +142,7 @@ export class UploaderOrchestrator {
         this.core.removeAll()
         this.setState({
             filesProgressMap: {},
+            totalProgress: 0,
             uploadSpeed: 0,
             uploadEta: 0,
             uploadedBytes: 0,
@@ -281,6 +283,10 @@ export class UploaderOrchestrator {
                 (sum, f) => sum + f.size,
                 0,
             )
+            Object.assign(
+                partial,
+                overallProgress(coreFiles, this.state.filesProgressMap),
+            )
         }
         if (Object.keys(partial).length > 0) this.setState(partial)
     }
@@ -302,6 +308,19 @@ export class UploaderOrchestrator {
                 return true
         }
         return false
+    }
+
+    /** A failed or replaced file starts again: its old bytes no longer count. */
+    private forgetProgress(fileId: string): void {
+        const filesProgressMap = Object.fromEntries(
+            Object.entries(this.state.filesProgressMap).filter(
+                ([id]) => id !== fileId,
+            ),
+        )
+        this.setState({
+            filesProgressMap,
+            ...overallProgress(this.core.files, filesProgressMap),
+        })
     }
 
     init(): void {
@@ -393,6 +412,12 @@ export class UploaderOrchestrator {
             }),
         )
 
+        this.unsubs.push(
+            this.core.on('file-replaced', ({ file }) => {
+                this.forgetProgress(file.id)
+            }),
+        )
+
         // Note: files-cleared is NOT subscribed here. The state-change listener
         // above (subscribed to core.on('state-change')) rebuilds the projection
         // from core.files on every mutation, including removeAll(). core.removeAll()
@@ -417,15 +442,15 @@ export class UploaderOrchestrator {
                         },
                     }
 
-                    const nextUploaded = Object.values(nextProgressMap).reduce(
-                        (sum, item) => sum + item.loaded,
-                        0,
+                    const overall = overallProgress(
+                        this.state.files,
+                        nextProgressMap,
                     )
 
                     const { samples, speed, eta } = computeSpeedEta({
                         samples: this.speedSamples,
                         now: Date.now(),
-                        uploadedBytes: nextUploaded,
+                        uploadedBytes: overall.uploadedBytes,
                         totalBytes: this.state.totalBytes,
                         previousSpeed: this.state.uploadSpeed,
                         previousEta: this.state.uploadEta,
@@ -434,7 +459,7 @@ export class UploaderOrchestrator {
 
                     this.setState({
                         filesProgressMap: nextProgressMap,
-                        uploadedBytes: nextUploaded,
+                        ...overall,
                         uploadSpeed: speed,
                         uploadEta: eta,
                     })
@@ -503,6 +528,7 @@ export class UploaderOrchestrator {
                         uploadError: message,
                         uploadErrorCode: code,
                     })
+                    if (payload.file) this.forgetProgress(payload.file.id)
                     // One failure, one onError. A file's own error is reported
                     // as it happens; the run-level event that follows carries
                     // the same failures as a batch summary, so it only reaches
