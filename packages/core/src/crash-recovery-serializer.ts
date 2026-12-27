@@ -15,6 +15,7 @@ export type CrashRecoveryFileSnapshot = {
     relativePath?: string
     key?: string
     etag?: string
+    processedWith?: string
     fileHash?: string
     checksumSHA256?: string
     thumbnail?: UploadFile['thumbnail']
@@ -48,6 +49,7 @@ function toCrashRecoveryFileSnapshot(
         'relativePath',
         'key',
         'etag',
+        'processedWith',
         'fileHash',
         'checksumSHA256',
     ] as const) {
@@ -157,6 +159,7 @@ function reviveCrashRecoveryFile(
         'relativePath',
         'key',
         'etag',
+        'processedWith',
         'fileHash',
         'checksumSHA256',
     ] as const) {

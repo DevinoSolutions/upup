@@ -262,12 +262,15 @@ describe('UploaderOrchestrator', () => {
         // → "empties on core.removeAll" (real core, verified end-to-end).
 
         describe('upload-progress handler', () => {
-            it('updates filesProgressMap and uploadedBytes', () => {
+            it('updates filesProgressMap, uploadedBytes and totalProgress', () => {
                 const { core, handlers } = createMockCoreWithHandlers({
                     totalFiles: 1,
                     completedFiles: 0,
                     percentage: 50,
                 })
+                const file = createUploadFile({ id: 'f1', name: 'a.txt' })
+                Object.defineProperty(file, 'size', { value: 1000 })
+                Object.assign(core, { files: new Map([['f1', file]]) })
                 const orch = new UploaderOrchestrator(core, {})
                 orch.init()
 
@@ -284,6 +287,7 @@ describe('UploaderOrchestrator', () => {
                     total: 1000,
                 })
                 expect(state.uploadedBytes).toBe(500)
+                expect(state.totalProgress).toBe(50)
             })
 
             it('calls onFileUploadProgress with progress info', async () => {

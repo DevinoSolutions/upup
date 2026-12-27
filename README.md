@@ -92,11 +92,17 @@ const handler = createUpupHandler({
         region: process.env.S3_REGION!,
     },
     uploadTokenSecret: process.env.UPUP_UPLOAD_TOKEN_SECRET!, // required · stable · high-entropy · >=16 chars
+    // Who may upload? Your signed-in user's id, or null to refuse. getSession is your own lookup.
+    getUserId: async req => (await getSession(req))?.userId ?? null,
 })
 
 export const GET = handler
 export const POST = handler
 ```
+
+Without `getUserId` (or `auth`) the handler refuses every upload with
+`403 AUTH_REQUIRED`. To try it locally before you have sign-in, use
+`allowAnonymousUploads: true` instead and remove it before you deploy.
 
 S3 credentials resolve from the standard AWS environment
 (`AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` or an IAM role), or you can pass

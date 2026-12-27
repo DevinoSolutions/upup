@@ -39,6 +39,7 @@ export class DirectUpload implements UploadStrategy {
                             body: xhr.responseText,
                             kind: 'storage',
                             operation: 'upload',
+                            ignoreErrorPageBody: true,
                         }),
                     )
                 }

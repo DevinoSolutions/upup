@@ -38,9 +38,17 @@ const handler = createUpupHandler({
     // Required, server-only: a stable, high-entropy secret (min 16 chars),
     // shared across every server instance. createUpupHandler throws without it.
     uploadTokenSecret: process.env.UPUP_UPLOAD_TOKEN_SECRET!,
-    // getUserId, providers, tokenStore — see the Server Mode setup guide.
+    // Who may upload. getSession is your own login check; null answers 401.
+    getUserId: async req => (await getSession(req))?.userId ?? null,
+    // For cloud drives add providers and tokenStore: see the Server Mode setup guide.
 })
+
+export const GET = handler
+export const POST = handler
 ```
+
+Without `getUserId` or `auth` the handler refuses every upload with
+`403 AUTH_REQUIRED`.
 
 `forcePathStyle` is ignored here: it only applies when `endpoint` is set, and
 native AWS S3 uses virtual-hosted-style addressing.

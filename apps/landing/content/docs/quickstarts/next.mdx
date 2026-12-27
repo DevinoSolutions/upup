@@ -65,9 +65,17 @@ export const { GET, POST, PUT, DELETE, OPTIONS } = createUpupNextHandler(
         // REQUIRED — HMAC-signs upload tokens. Must be >= 16 chars and identical
         // on every instance; the handler THROWS at construction time without it.
         uploadTokenSecret: process.env.UPUP_UPLOAD_TOKEN_SECRET,
+        // Who may upload? Return your signed-in user's id, or null to refuse.
+        // getSession stands for your own session lookup.
+        getUserId: async req => (await getSession(req))?.userId ?? null,
     }),
 )
 ```
+
+Without `getUserId` (or `auth`) the handler starts, but it refuses every upload
+with `403 AUTH_REQUIRED`. To try it on your machine before you have sign-in, use
+`allowAnonymousUploads: true` instead and remove it before you deploy.
+[Server Auth](/docs/guides/server-auth/) explains the three options.
 
 Add `serverExternalPackages: ['@aws-sdk/client-s3', '@aws-sdk/s3-request-presigner']`
 to your `next.config` so the AWS SDK is bundled as a server external.
