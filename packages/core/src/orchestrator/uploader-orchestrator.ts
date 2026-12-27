@@ -10,9 +10,10 @@ import {
     revokeAndReplace,
 } from '../utils/image-helpers'
 import type { UploadResult } from '../contracts-strategies'
-import { UpupError, UpupValidationError } from '../errors'
+import { UpupValidationError } from '../errors'
 import { UpupUploadBatchError } from '../upload-manager'
 import { computeSpeedEta, type SpeedSample } from './upload-speed'
+import { describeUploadFailure } from './upload-failure-reason'
 
 export class UploaderOrchestrator {
     private state: OrchestratorState
@@ -494,11 +495,10 @@ export class UploaderOrchestrator {
             this.core.on(
                 'upload-error',
                 (payload: { error: Error; file?: UploadFile }) => {
-                    const message = payload.error.message
-                    const code =
-                        payload.error instanceof UpupError
-                            ? payload.error.code
-                            : undefined
+                    const { message, code } = describeUploadFailure(
+                        payload.error,
+                        this.core.files.size,
+                    )
                     this.setState({
                         uploadError: message,
                         uploadErrorCode: code,
@@ -518,7 +518,7 @@ export class UploaderOrchestrator {
                     ) {
                         return
                     }
-                    this.callbacks.onError?.(message)
+                    this.callbacks.onError?.(payload.error.message)
                 },
             ),
         )

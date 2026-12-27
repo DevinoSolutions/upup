@@ -80,15 +80,15 @@ describe('onError fires once per failure, not once more for the batch summary', 
         core.destroy()
     })
 
-    it('the uploadError the UI shows still ends on the run-level summary', async () => {
-        const { core, orchestrator } = failingUpload({})
+    it('the uploadError the UI shows is the reason, not the run-level count', async () => {
+        const { core, orchestrator, onError } = failingUpload({})
         await core.addFiles([realFile('a.txt')])
 
-        await expect(core.upload()).rejects.toThrow()
+        await expect(core.upload()).rejects.toThrow('1 file upload(s) failed')
 
-        expect(orchestrator.getSnapshot().uploadError).toBe(
-            '1 file upload(s) failed',
-        )
+        const { uploadError } = orchestrator.getSnapshot()
+        expect(uploadError).toContain('presign down')
+        expect(uploadError).toBe(onError.mock.calls[0]?.[0])
         orchestrator.destroy()
         core.destroy()
     })

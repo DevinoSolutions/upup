@@ -89,7 +89,7 @@ export function safeFailureCode(code: string | null): string | undefined {
  */
 function statusCode(digits: string): string {
     return (
-        String.raw`(?:\b(?:status|http|code|error|server|service|gateway|returned|responded(?: with)?)\W{0,3}|^\W*)(?:${digits})\b(?!\s*(?:[kmgt]i?b|bytes?)\b)` +
+        String.raw`(?:\b(?:status|http|code|error|server|service|gateway|answered|returned|responded(?: with)?)\W{0,3}|^\W*)(?:${digits})\b(?!\s*(?:[kmgt]i?b|bytes?)\b)` +
         String.raw`|\b(?:${digits})\s+(?:payload|request|content|entity|forbidden|unauthori[sz]ed|internal|service|bad|gateway|server)`
     )
 }

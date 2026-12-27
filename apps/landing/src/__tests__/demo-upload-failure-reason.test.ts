@@ -234,6 +234,12 @@ describe('failureReasonFor', () => {
         ['Storage quota exceeded', 'storage quota exceeded'],
         ['The server returned 504', 'storage or server error'],
         ['Server responded with 503', 'storage or server error'],
+        ['Upload server answered 502', 'storage or server error'],
+        [
+            'Upload server answered 403',
+            'upload permission or signed URL rejected',
+        ],
+        ['Upload server answered 413', 'file larger than the allowed size'],
         ['File size exceeded the limit', 'file larger than the allowed size'],
         ['Upload exceeds 10 MB', 'file larger than the allowed size'],
         ['Total size exceeded', 'file larger than the allowed size'],
