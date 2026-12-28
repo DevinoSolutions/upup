@@ -13,6 +13,7 @@
         "file-processing",
         "processing",
         "sources",
+        "limit-file-size-and-type",
         "reliability",
         "error-monitoring",
         "theming",

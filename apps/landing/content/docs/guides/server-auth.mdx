@@ -239,6 +239,9 @@ An `onBeforeUpload` hook — configured under `hooks`, i.e.
 `{ name, size, type }` metadata plus the raw `Request`, which is where per-user
 rules (plan caps, quotas) belong.
 
+For the browser-side counterparts and how the two layers fit together, see
+[Limit file size, type and number of uploads](/docs/guides/limit-file-size-and-type/).
+
 These are the only size and type limits on the server. The `<UpupUploader>`
 props (`maxFiles`, `maxFileSize`, `allowedFileTypes`) are client-side UX and
 never reach this handler — if you are porting a v1 route that read its limits
