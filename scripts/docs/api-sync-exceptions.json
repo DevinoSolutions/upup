@@ -16,7 +16,6 @@
         "lightPreset": "undocumented: low-level helper not surfaced in the guides yet",
         "normalizeBcp47": "undocumented: low-level helper not surfaced in the guides yet",
         "pluralUiMessage": "undocumented: low-level helper not surfaced in the guides yet",
-        "resolveAccept": "undocumented: low-level helper not surfaced in the guides yet",
         "resolveTheme": "undocumented: low-level helper not surfaced in the guides yet",
         "tokensToVars": "undocumented: low-level helper not surfaced in the guides yet"
     },
@@ -25,7 +24,6 @@
         "LinkIcon": "undocumented: icon component export, not documented individually",
         "MyDeviceIcon": "undocumented: icon component export, not documented individually",
         "ScreenCaptureIcon": "undocumented: icon component export, not documented individually",
-        "resolveAccept": "undocumented: low-level helper not surfaced in the guides yet",
         "useIsClient": "undocumented: headless hook without its own reference page yet (the headless guide documents the pattern, not each hook)",
         "useUploaderEditor": "undocumented: headless hook without its own reference page yet (the headless guide documents the pattern, not each hook)",
         "useUploaderI18n": "undocumented: headless hook without its own reference page yet (the headless guide documents the pattern, not each hook)",

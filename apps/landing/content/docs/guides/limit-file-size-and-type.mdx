@@ -1,0 +1,197 @@
+---
+title: Limit file size, type and number of uploads
+description: Limit upload file size, type and file count with upup. Covers allowedFileTypes, maxFileSize, maxFiles, maxTotalFileSize, refusal reasons and server limits.
+---
+
+To limit what users can upload with upup, set `allowedFileTypes`, `maxFileSize`,
+`minFileSize`, `maxFiles` and `maxTotalFileSize` on the uploader. Files are
+checked in the browser as they are added, before any upload starts, and a file that
+fails is refused with a reason code. Those checks run in the user's browser, so
+they are a fast error message and not a security boundary. To enforce a limit,
+also set `maxFileSize` and `allowedTypes` on the server handler, which answers
+`413` and `415` on its upload routes.
+
+```tsx
+import { UpupUploader } from '@useupup/react'
+import '@useupup/react/styles'
+
+export default function Uploader() {
+    return (
+        <UpupUploader
+            uploadEndpoint="/api/upload-token"
+            allowedFileTypes={['images', '.pdf']}
+            maxFiles={5}
+            maxFileSize={{ size: 10, unit: 'MB' }}
+            minFileSize={{ size: 1, unit: 'KB' }}
+            maxTotalFileSize={{ size: 25, unit: 'MB' }}
+            onRestrictionFailed={(file, reason) => {
+                console.warn(`${file.name} was refused: ${reason}`)
+            }}
+        />
+    )
+}
+```
+
+The numbers in the examples on this page are values you choose. The defaults
+and behaviors described below are the ones upup ships.
+
+## The five browser-side limits
+
+| Option             | Limits                              | Default                | Refusal reason        |
+| ------------------ | ----------------------------------- | ---------------------- | --------------------- |
+| `allowedFileTypes` | which files are accepted            | any type               | `TYPE_MISMATCH`       |
+| `maxFileSize`      | the size of one file                | 1 GB                   | `FILE_TOO_LARGE`      |
+| `minFileSize`      | the smallest one file may be        | none                   | `FILE_TOO_SMALL`      |
+| `maxFiles`         | how many files are in the list      | 10                     | `LIMIT_EXCEEDED`      |
+| `maxTotalFileSize` | the combined size of the whole list | none                   | `TOTAL_SIZE_EXCEEDED` |
+
+The defaults in this table belong to the uploader components such as
+`<UpupUploader>`. The headless `UpupCore` engine has no size default, and it
+names the file-count option `limit`; see
+[Limits in headless code](#limits-in-headless-code).
+
+### File types
+
+`allowedFileTypes` takes a comma-separated string or an array. Each entry is one
+of:
+
+- a preset name such as `images`, which expands to `image/*`. The full preset
+  list is in [Optional props](/docs/api-reference/upupuploader/optional-props/);
+- an exact MIME type such as `application/pdf`;
+- a wildcard such as `image/*`, which matches any type starting with `image/`;
+- a file extension such as `.pdf`, matched case-insensitively against the end
+  of the file name.
+
+`*` and `*/*` allow every type. The check reads the file name and the MIME type
+the browser reports for the file. It does not inspect the file's bytes, and a
+file with no browser-reported type cannot match a MIME entry. It can only match
+an extension entry, so add the extension when you must accept such files.
+
+### File sizes
+
+Size limits are `{ size, unit }` objects. `unit` is `B`, `KB`, `MB` or `GB`, and
+each step is 1024 times the one before. A file exactly at `maxFileSize` is
+accepted; a file one byte over is refused. `minFileSize` works the same way
+from below, which makes it useful for catching empty files.
+
+<Callout type="warning" title="Express large limits in GB">
+The `unit` type also lists `TB` and larger names, but the size conversion only
+knows `B`, `KB`, `MB` and `GB`. Any other unit is multiplied by 1, so
+`{ size: 2, unit: 'TB' }` limits to 2 bytes. Write a 2 TB limit as
+`{ size: 2048, unit: 'GB' }`.
+</Callout>
+
+### File count and total size
+
+`maxFiles` counts the files already in the list plus the ones being added.
+Values below `1` are treated as `1`, and a limit of `1` makes the file picker
+single-file. The `mini` prop forces the limit to `1`.
+
+`maxFiles` and `maxTotalFileSize` are judged on the whole batch that passed the
+per-file checks, not file by file. If the files being added do not all fit in
+the remaining slots, none of them is added and one `LIMIT_EXCEEDED` refusal is
+reported. With a limit of 3 and two files already in the list, dropping two
+more refuses both. `maxTotalFileSize` works the same way against the combined
+size of the list plus the new files, and reports `TOTAL_SIZE_EXCEEDED`.
+
+## The order of checks
+
+When files are added, upup runs these steps in order:
+
+1. `onBeforeFileAdded`, if you set it. Returning `false` drops the file without
+   a refusal reason; returning a `File` substitutes it.
+2. The per-file checks: type, then maximum size, then minimum size. A file that
+   fails more than one is reported for the first.
+3. Content de-duplication, if `contentDeduplication` is on.
+4. The batch checks for `maxFiles` and `maxTotalFileSize`.
+
+A refused file never costs the rest of its batch their place, except in step 4.
+A mixed drop of one acceptable image and two refused files adds the image and
+reports the other two separately.
+
+## Reacting to a refusal
+
+In the uploader components, each refused file calls `onError` with a message and
+`onRestrictionFailed` with the file and its reason. A type mismatch also calls
+`onFileTypeMismatch` with the accepted-types string. The reason is one of the
+five codes in the table above.
+
+In headless code, subscribe to the `restriction-failed` event. Its payload is an
+`UpupValidationError` carrying the refused `file` and the `reason`.
+`core.addFiles()` resolves when at least one file in the batch was accepted, and
+rejects with the first refusal when every file was refused.
+
+## Limits in headless code
+
+`UpupCore` takes the same restrictions with two differences. The file-count
+option is `limit`, and `allowedFileTypes` is used as written, so run preset
+names through `resolveAccept` first. There is no default maximum size, so set
+`maxFileSize` yourself.
+
+```ts
+import { UpupCore, UpupValidationError, resolveAccept } from '@useupup/core'
+
+const core = new UpupCore({
+    uploadEndpoint: '/api/upload-token',
+    allowedFileTypes: resolveAccept(['images', '.pdf']),
+    limit: 5,
+    maxFileSize: { size: 10, unit: 'MB' },
+})
+
+core.on('restriction-failed', ({ error }) => {
+    if (error instanceof UpupValidationError) {
+        console.warn(`${error.file.name} was refused: ${error.reason}`)
+    }
+})
+```
+
+See the [headless file uploader guide](/docs/guides/headless/) for the rest of
+the engine.
+
+## Enforce the same limits on the server
+
+Anyone can bypass browser checks by calling your upload route directly. In
+server mode, put the same limits on `createUpupHandler`:
+
+```ts
+createUpupHandler({
+    storage,
+    uploadTokenSecret,
+    getUserId,
+    maxFileSize: 10 * 1024 * 1024, // bytes
+    allowedTypes: ['image/*', 'application/pdf'],
+})
+```
+
+- `maxFileSize` is a number of bytes. A `/presign` or `/multipart/init` request
+  that declares a larger `size` gets `413` with `File too large`.
+- `allowedTypes` is a list of MIME types, either exact or in the `image/*` form.
+  A request whose declared `type` is not listed gets `415` with
+  `File type not allowed`. Matching ignores ASCII case, and a request with an
+  empty type never matches a non-empty list. File extensions are not supported
+  on the server.
+- If you leave an option out, that check is off: no size limit, and every type
+  passes.
+- Both checks read the `size` and `type` the client declares in the request.
+  Those values are bound into the signed upload request, so a body that does not
+  match them fails later. For
+  rules that depend on the user, such as a quota, use `hooks.onBeforeUpload`;
+  returning `false` answers `403` with `Upload rejected`.
+- There is no server option for the number of files. `maxFiles` is a browser
+  check only.
+
+In client mode you write the route that signs the upload, so upup's server
+options do not apply and your route has to repeat the limits. The
+[presigned URL guide](/docs/guides/s3-presigned-url-upload-react/) includes a
+route that returns `415` and `413` for a disallowed type and an oversized file.
+
+## Related
+
+- [Optional props](/docs/api-reference/upupuploader/optional-props/) — every
+  `<UpupUploader>` prop, including the full list of file-type presets.
+- [Error codes](/docs/api-reference/error-codes/) — the refusal reasons next to
+  the rest of the error taxonomy.
+- [Server auth and trust model](/docs/guides/server-auth/) — the upload routes'
+  auth model and the `onBeforeUpload` hook.
+- [Server mode setup](/docs/guides/server-mode-setup/) — mounting
+  `createUpupHandler` and the rest of its limits.

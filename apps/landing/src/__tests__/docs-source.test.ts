@@ -33,8 +33,9 @@ describe('docs source', () => {
         // (2026-10 vanilla JS roundup) = 74, + 2 (2026-10 UploadThing pricing +
         // PrimeVue/PrimeReact alternatives) = 76, + 2 (2026-10 JS image upload
         // roundup + DevExtreme FileUploader) = 78, + 3 (2026-10 Svelte roundup, upup
-        // vs ng2-file-upload, upup vs Better Upload) = 81.
-        expect(pages.length).toBe(81)
+        // vs ng2-file-upload, upup vs Better Upload) = 81, + 1 (2026-12 limits
+        // guide) = 82.
+        expect(pages.length).toBe(82)
         const indexPage = source.getPage([]) // index.mdx
         expect(indexPage).toBeDefined()
         expect(indexPage?.data.body).toBeDefined()
