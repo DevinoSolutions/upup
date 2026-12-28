@@ -376,7 +376,7 @@ export async function handlePresign(
     if (validationError) return validationError
 
     const userId = await resolveUserId(config, req)
-    if (userId === null) return res.json({ error: 'Unauthenticated' }, 401)
+    if (!userId) return res.json({ error: 'Unauthenticated' }, 401)
     const owner = userId === DEFAULT_USER_ID ? null : userId
 
     const key = (config.keyStrategy ?? defaultKeyStrategy)({
@@ -491,7 +491,7 @@ export async function handleMultipartInit(
         }
 
         const userId = await resolveUserId(config, req)
-        if (userId === null) return res.json({ error: 'Unauthenticated' }, 401)
+        if (!userId) return res.json({ error: 'Unauthenticated' }, 401)
         const owner = userId === DEFAULT_USER_ID ? null : userId
 
         const key = (config.keyStrategy ?? defaultKeyStrategy)({

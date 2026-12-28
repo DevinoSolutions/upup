@@ -199,6 +199,35 @@ describe('resolveUserId', () => {
         )
         expect(result).toBeNull()
     })
+
+    // `session?.userId` in plain JavaScript: undefined, or '' from some stores.
+    it.each([
+        ['/presign', undefined],
+        ['/presign', ''],
+        ['/multipart/init', undefined],
+        ['/multipart/init', ''],
+    ])(
+        'refuses %s with 401 when the hook returns %j instead of null',
+        async (route, missingId) => {
+            const handler = createUpupHandler({
+                ...baseConfig(),
+                uploadTokenSecret: 'test-secret-at-least-16-chars',
+                getUserId: async () => missingId as unknown as string,
+            })
+            const res = await handler(
+                new Request(`http://localhost${route}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        name: 'photo.jpg',
+                        size: 1024,
+                        type: 'image/jpeg',
+                    }),
+                }),
+            )
+            expect(res.status).toBe(401)
+        },
+    )
 })
 
 // ─────────────────────────────────────────────────────────────

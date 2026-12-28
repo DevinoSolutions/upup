@@ -64,7 +64,8 @@ handler with a plain object literal is equally protected.
 import { createUpupNextHandler } from '@useupup/next/server'
 import { upupConfig } from '@/lib/upup-config'
 
-export const { GET, POST, PUT, DELETE } = createUpupNextHandler(upupConfig)
+export const { GET, POST, PUT, DELETE, OPTIONS } =
+    createUpupNextHandler(upupConfig)
 ```
 
 The route segment must be a **catch-all** (`[...route]`): the handler
@@ -72,7 +73,7 @@ dispatches on the path suffix beneath your mount
 (`/presign`, `/multipart/init`, `/auth/:provider`, `/files/:provider`, …),
 and a fixed segment would only ever match one of them.
 
-`createUpupNextHandler` returns all four methods rather than a single
+`createUpupNextHandler` returns all five methods rather than a single
 function. Exporting the bare handler works too, but you lose the origin
 correction described below.
 
@@ -161,7 +162,9 @@ A route mounted in the same Next app that serves your pages is same-origin
 and needs no CORS config. For a Next app acting as a standalone upload API
 for a separate frontend, set it on the upup config rather than in
 `next.config.js` headers — the handler attaches the headers itself, on every
-response including the preflight `OPTIONS` (`204`):
+response including the preflight `OPTIONS` (`204`). For that the route has to
+export `OPTIONS`, as in [3a](#3a-app-router). If it doesn't, Next.js answers the
+preflight itself without CORS headers and the browser reports `Failed to fetch`:
 
 ```ts
 export const upupConfig = defineUpupConfig({
