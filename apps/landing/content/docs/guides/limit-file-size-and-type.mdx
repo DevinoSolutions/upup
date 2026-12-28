@@ -4,12 +4,12 @@ description: Limit upload file size, type and file count with upup. Covers allow
 ---
 
 To limit what users can upload with upup, set `allowedFileTypes`, `maxFileSize`,
-`minFileSize`, `maxFiles` and `maxTotalFileSize` on the uploader. Every file is
-checked in the browser as it is added, before any upload starts, and a file that
+`minFileSize`, `maxFiles` and `maxTotalFileSize` on the uploader. Files are
+checked in the browser as they are added, before any upload starts, and a file that
 fails is refused with a reason code. Those checks run in the user's browser, so
 they are a fast error message and not a security boundary. To enforce a limit,
 also set `maxFileSize` and `allowedTypes` on the server handler, which answers
-`413` and `415`.
+`413` and `415` on its upload routes.
 
 ```tsx
 import { UpupUploader } from '@useupup/react'
@@ -89,7 +89,7 @@ single-file. The `mini` prop forces the limit to `1`.
 
 `maxFiles` and `maxTotalFileSize` are judged on the whole batch that passed the
 per-file checks, not file by file. If the files being added do not all fit in
-the free slots, none of them is added and one `LIMIT_EXCEEDED` refusal is
+the remaining slots, none of them is added and one `LIMIT_EXCEEDED` refusal is
 reported. With a limit of 3 and two files already in the list, dropping two
 more refuses both. `maxTotalFileSize` works the same way against the combined
 size of the list plus the new files, and reports `TOTAL_SIZE_EXCEEDED`.
@@ -172,7 +172,9 @@ createUpupHandler({
   on the server.
 - If you leave an option out, that check is off: no size limit, and every type
   passes.
-- Both checks read the `size` and `type` the client sends in the request. For
+- Both checks read the `size` and `type` the client declares in the request.
+  Those values are bound into the signed upload request, so a body that does not
+  match them fails later. For
   rules that depend on the user, such as a quota, use `hooks.onBeforeUpload`;
   returning `false` answers `403` with `Upload rejected`.
 - There is no server option for the number of files. `maxFiles` is a browser
@@ -189,7 +191,7 @@ route that returns `415` and `413` for a disallowed type and an oversized file.
   `<UpupUploader>` prop, including the full list of file-type presets.
 - [Error codes](/docs/api-reference/error-codes/) — the refusal reasons next to
   the rest of the error taxonomy.
-- [Server auth and trust model](/docs/guides/server-auth/) — the secure-by-default
-  upload routes and the `onBeforeUpload` hook.
+- [Server auth and trust model](/docs/guides/server-auth/) — the upload routes'
+  auth model and the `onBeforeUpload` hook.
 - [Server mode setup](/docs/guides/server-mode-setup/) — mounting
   `createUpupHandler` and the rest of its limits.

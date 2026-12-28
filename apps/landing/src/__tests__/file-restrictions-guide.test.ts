@@ -19,6 +19,8 @@ const PAGE_URL = new URL(
     import.meta.url,
 )
 const page = readFileSync(fileURLToPath(PAGE_URL), 'utf8')
+// Line wrapping and CRLF checkouts must not matter to a sentence match.
+const flat = page.replace(/\s+/g, ' ')
 
 function tableRow(option: string): string {
     const row = page
@@ -84,7 +86,7 @@ describe('the limits guide: defaults match the code', () => {
 
     it('expands the images preset to the image/* wildcard the page names', () => {
         expect(ACCEPT_PRESETS.images?.accept).toBe('image/*')
-        expect(page).toContain('`images`, which expands to `image/*`')
+        expect(flat).toContain('`images`, which expands to `image/*`')
     })
 })
 
@@ -126,7 +128,7 @@ describe('the limits guide: refusal reasons and size maths match the code', () =
     })
 
     it('steps each unit by 1024 and accepts a file exactly at the limit', async () => {
-        expect(page).toContain('each step is 1024 times the one before')
+        expect(flat).toContain('each step is 1024 times the one before')
         const steps: Array<['KB' | 'MB' | 'GB', number]> = [
             ['KB', 1024],
             ['MB', 1024 ** 2],
@@ -151,7 +153,7 @@ describe('the limits guide: refusal reasons and size maths match the code', () =
         expect(
             await refusalReasons(options, [file('three.bin', '', 3)]),
         ).toEqual(['FILE_TOO_LARGE'])
-        expect(page).toContain("`{ size: 2048, unit: 'GB' }`")
+        expect(flat).toContain("`{ size: 2048, unit: 'GB' }`")
     })
 
     it('refuses a whole batch that does not fit the free slots with one LIMIT_EXCEEDED', async () => {
@@ -220,7 +222,7 @@ describe('the limits guide: server statuses match the handler', () => {
         })
         expect(res.status).toBe(413)
         expect(await res.json()).toEqual({ error: 'File too large' })
-        expect(page).toContain('`413` with `File too large`')
+        expect(flat).toContain('`413` with `File too large`')
     })
 
     it('answers 415 File type not allowed for a type outside allowedTypes', async () => {
@@ -231,7 +233,7 @@ describe('the limits guide: server statuses match the handler', () => {
         })
         expect(res.status).toBe(415)
         expect(await res.json()).toEqual({ error: 'File type not allowed' })
-        expect(page).toContain('`415` with\n  `File type not allowed`')
+        expect(flat).toContain('`415` with `File type not allowed`')
     })
 
     it('ignores ASCII case and never matches an empty type against a non-empty list', async () => {
