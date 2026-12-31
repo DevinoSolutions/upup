@@ -50,6 +50,12 @@ interface Step {
     code: string
 }
 
+// On a phone each library of the comparison is a block and every answer stands under its column's
+// name: at 640px wide the last columns were off the screen. The table roles are written out because
+// a table part that is no longer displayed as one loses its own.
+const STACKED_CELL =
+    'px-4 py-3 max-sm:block max-sm:py-1 max-sm:before:block max-sm:before:text-xs max-sm:before:font-medium max-sm:before:text-gray-500 max-sm:before:content-[attr(data-label)] dark:max-sm:before:text-gray-400'
+
 export default function FrameworkGuide({
     framework,
 }: Readonly<{ framework: FrameworkId }>) {
@@ -200,69 +206,118 @@ export default function FrameworkGuide({
                 </ul>
 
                 <div className="overflow-x-auto rounded-xl border border-black/5 dark:border-white/10">
-                    <table className="w-full min-w-[640px] border-collapse text-left text-sm">
+                    <table
+                        role="table"
+                        className="w-full border-collapse max-sm:block sm:min-w-[640px] text-left text-sm"
+                    >
                         <caption className="sr-only">
                             upup compared with other {fw.name} file upload
                             libraries
                         </caption>
-                        <thead className="bg-black/[0.02] text-gray-500 dark:bg-white/[0.03] dark:text-gray-400">
-                            <tr>
+                        <thead
+                            role="rowgroup"
+                            className="max-sm:sr-only bg-black/[0.02] text-gray-500 dark:bg-white/[0.03] dark:text-gray-400"
+                        >
+                            <tr role="row">
                                 <th
                                     scope="col"
+                                    role="columnheader"
                                     className="px-4 py-3 font-medium"
                                 >
                                     Library
                                 </th>
                                 <th
                                     scope="col"
+                                    role="columnheader"
                                     className="px-4 py-3 font-medium"
                                 >
                                     What it is
                                 </th>
                                 <th
                                     scope="col"
+                                    role="columnheader"
                                     className="px-4 py-3 font-medium"
                                 >
                                     Cloud-drive imports
                                 </th>
                                 <th
                                     scope="col"
+                                    role="columnheader"
                                     className="px-4 py-3 font-medium"
                                 >
                                     License
                                 </th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-black/5 text-gray-600 dark:divide-white/10 dark:text-gray-300">
-                            <tr>
+                        <tbody
+                            role="rowgroup"
+                            className="max-sm:block divide-y divide-black/5 text-gray-600 dark:divide-white/10 dark:text-gray-300"
+                        >
+                            <tr role="row" className="max-sm:block max-sm:py-3">
                                 <th
                                     scope="row"
-                                    className="px-4 py-3 font-semibold text-gray-900 dark:text-white"
+                                    role="rowheader"
+                                    className="px-4 py-3 font-semibold text-gray-900 max-sm:block max-sm:py-1 dark:text-white"
                                 >
                                     upup ({fw.pkg})
                                 </th>
-                                <td className="px-4 py-3">
+                                <td
+                                    role="cell"
+                                    data-label="What it is"
+                                    className={STACKED_CELL}
+                                >
                                     Native {fw.name} UI on a headless core, in
                                     client or server mode
                                 </td>
-                                <td className="px-4 py-3">
+                                <td
+                                    role="cell"
+                                    data-label="Cloud-drive imports"
+                                    className={STACKED_CELL}
+                                >
                                     Google Drive, OneDrive, Dropbox, Box
                                 </td>
-                                <td className="px-4 py-3">MIT</td>
+                                <td
+                                    role="cell"
+                                    data-label="License"
+                                    className={STACKED_CELL}
+                                >
+                                    MIT
+                                </td>
                             </tr>
                             {guide.competitors.map(row => (
-                                <tr key={row.name}>
+                                <tr
+                                    key={row.name}
+                                    role="row"
+                                    className="max-sm:block max-sm:py-3"
+                                >
                                     <th
                                         scope="row"
-                                        className="px-4 py-3 font-medium text-gray-900 dark:text-white"
+                                        role="rowheader"
+                                        className="px-4 py-3 font-medium text-gray-900 max-sm:block max-sm:py-1 dark:text-white"
                                     >
                                         {row.name}
                                     </th>
-                                    <td className="px-4 py-3">{row.what}</td>
-                                    <td className="px-4 py-3">
+                                    <td
+                                        role="cell"
+                                        data-label="What it is"
+                                        className={STACKED_CELL}
+                                    >
+                                        {row.what}
+                                    </td>
+                                    <td
+                                        role="cell"
+                                        data-label="Cloud-drive imports"
+                                        className={STACKED_CELL}
+                                    >
                                         {row.cloudDrives}
                                     </td>
-                                    <td className="px-4 py-3">{row.license}</td>
+                                    <td
+                                        role="cell"
+                                        data-label="License"
+                                        className={STACKED_CELL}
+                                    >
+                                        {row.license}
+                                    </td>
                                 </tr>
                             ))}
                         </tbody>
