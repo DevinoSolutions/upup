@@ -6,7 +6,7 @@
         "/agent-setup/codex": "2026-10-20",
         "/agent-setup/cursor": "2026-10-20",
         "/agent-setup/opencode": "2026-10-20",
-        "/angular": "2026-12-09",
+        "/angular": "2026-12-31",
         "/docs": "2026-10-24",
         "/docs/ai-assistants": "2026-10-22",
         "/docs/api-reference/azure-generate-sas-url": "2026-07-22",
@@ -88,12 +88,12 @@
         "/docs/quickstarts/vanilla": "2026-10-13",
         "/docs/quickstarts/vue": "2026-10-22",
         "/docs/resumable-uploads": "2026-09-12",
-        "/preact": "2026-12-09",
+        "/preact": "2026-12-31",
         "/privacy": "2026-09-12",
-        "/react": "2026-12-09",
+        "/react": "2026-12-31",
         "/support": "2026-10-23",
-        "/svelte": "2026-12-09",
-        "/vanilla": "2026-12-09",
-        "/vue": "2026-12-09"
+        "/svelte": "2026-12-31",
+        "/vanilla": "2026-12-31",
+        "/vue": "2026-12-31"
     }
 }

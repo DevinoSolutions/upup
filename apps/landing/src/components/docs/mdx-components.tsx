@@ -3,6 +3,7 @@ import type { MDXComponents } from 'mdx/types'
 import type { ComponentProps, ReactNode } from 'react'
 
 import { CodeBlock } from './CodeBlock'
+import { DocsTable } from './DocsTable'
 import { DocsUploaderDemo } from './DocsUploaderDemo'
 import { FrameworkTabs } from './FrameworkTabs'
 import { AuthFlowDiagram } from './diagrams/AuthFlowDiagram'
@@ -62,14 +63,7 @@ export function getMDXComponents(): MDXComponents {
         // (see source.config.ts + the .shiki activation CSS in globals.css);
         // CodeBlock adds the language label + copy button.
         pre: (props: ComponentProps<'pre'>) => <CodeBlock {...props} />,
-        // Wide reference tables (type signatures, provider matrices) exceed the
-        // mobile viewport; scroll them horizontally in their own container so a
-        // table never forces the whole page to scroll sideways.
-        table: (props: ComponentProps<'table'>) => (
-            <div className="my-4 overflow-x-auto">
-                <table {...props} />
-            </div>
-        ),
+        table: DocsTable,
         a: ({ href = '', ...props }) =>
             EXTERNAL_HREF.test(href) || href.startsWith('mailto:') ? (
                 <a

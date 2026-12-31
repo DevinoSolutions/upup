@@ -243,6 +243,27 @@ describe('framework guide section', () => {
     )
 
     it.each(FRAMEWORK_IDS)(
+        'names the column on every answer of the /%s/ comparison, because a phone hides the header row',
+        id => {
+            const markup = renderToStaticMarkup(
+                createElement(FrameworkGuide, { framework: id }),
+            )
+            const table = /<table[\s\S]*?<\/table>/.exec(markup)?.[0] ?? ''
+            const rows = FRAMEWORK_GUIDES[id].competitors.length + 1
+            for (const column of [
+                'What it is',
+                'Cloud-drive imports',
+                'License',
+            ])
+                expect(table.split(`data-label="${column}"`)).toHaveLength(
+                    rows + 1,
+                )
+            expect(table.match(/<td /g)).toHaveLength(rows * 3)
+            expect(table).not.toMatch(/[" ]min-w-\[640px\]/)
+        },
+    )
+
+    it.each(FRAMEWORK_IDS)(
         'links /%s/ from under its comparison table to its own docs roundup, or to the comparisons hub when it has none',
         id => {
             const expected = ROUNDUPS[id] ?? COMPARISONS_HUB
