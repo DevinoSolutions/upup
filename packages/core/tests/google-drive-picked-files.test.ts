@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { GOOGLE_DRIVE_DESCRIPTOR, UpupCore, type DriveFile } from '../src'
 import { DriveBrowserController } from '../src/internal'
@@ -129,12 +128,12 @@ describe('Google Drive, picked files only', () => {
             settings: {},
             features: [],
         })
-        vi.stubGlobal('gapi', {
+        const gapi = {
             load: (_: string, o: { callback: () => void }) => {
                 o.callback()
             },
-        })
-        vi.stubGlobal('google', {
+        }
+        const googleApis = {
             accounts: {
                 oauth2: {
                     initTokenClient: (c: {
@@ -161,13 +160,24 @@ describe('Google Drive, picked files only', () => {
                 },
                 Action: { PICKED: 'picked', CANCEL: 'cancel', ERROR: 'error' },
             },
+        }
+        // The suite runs in plain node: just the parts of a page the loaders touch.
+        vi.stubGlobal('google', googleApis)
+        vi.stubGlobal('window', {
+            gapi,
+            google: googleApis,
+            location: { origin: 'https://app.example' },
         })
-        vi.spyOn(document.head, 'appendChild').mockImplementation(node => {
-            setTimeout(
-                () => (node as HTMLScriptElement).onload?.(new Event('load')),
-                0,
-            )
-            return node
+        vi.stubGlobal('document', {
+            createElement: () => ({ remove: () => {} }),
+            querySelector: () => null,
+            getElementById: () => null,
+            head: {
+                appendChild: (node: { onload?: () => void }) => {
+                    setTimeout(() => node.onload?.(), 0)
+                    return node
+                },
+            },
         })
     })
     afterEach(() => {
