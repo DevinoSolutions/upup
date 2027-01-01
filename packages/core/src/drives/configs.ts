@@ -13,6 +13,16 @@ export interface GoogleDriveConfig {
      * `drive.readonly` scope the plugin already requests covers shared drives.
      */
     sharedDrives?: boolean
+    /**
+     * Ask Google for `drive.file` instead of `drive.readonly`: the app may read
+     * the files a person picks and nothing else. The person picks them in
+     * Google's own file window, because under that scope `files.list` cannot
+     * show a file the app was never given. `drive.readonly` is a restricted
+     * scope that needs Google's review; `drive.file` is not. Needs the "Google
+     * Picker API" enabled in the Cloud project, and `appId` set to its project
+     * number. Client mode only. Default false: nothing changes without it.
+     */
+    pickedFilesOnly?: boolean
 }
 
 export interface OneDriveConfig {
