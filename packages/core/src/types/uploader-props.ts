@@ -97,6 +97,8 @@ export type UploaderBaseProps = {
                   appId: string
                   /** Reach shared drives, not just My Drive (#391). Default false. */
                   sharedDrives?: boolean
+                  /** Only the files picked in Google's own window (`drive.file`). Default false. */
+                  pickedFilesOnly?: boolean
               }
               oneDrive?: { clientId: string; redirectUri?: string }
               dropbox?: { clientId: string; redirectUri?: string }

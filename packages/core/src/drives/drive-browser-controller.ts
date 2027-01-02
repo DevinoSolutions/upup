@@ -8,6 +8,8 @@ import type {
 } from './types'
 import type { DriveProviderDescriptor } from './drive-browser-descriptors'
 import { loadGoogleIdentityServices } from '../utils/load-gapi'
+import { loadGooglePicker, pickGoogleFiles } from './google-picker'
+import type { GoogleDriveConfig } from './configs'
 import { UpupErrorCode } from '../errors'
 import type { DrivePlugin } from './plugin'
 
@@ -57,10 +59,26 @@ interface FilesLoadedPayload {
     hasMore?: boolean
     cursor?: string
 }
-type GoogleDriveConfigLike = { clientId?: string; apiKey?: string }
+type GoogleDriveConfigLike = Partial<GoogleDriveConfig>
 
 const GIS_SCOPE =
     'https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/userinfo.profile'
+
+/**
+ * `googleDrive.pickedFilesOnly`: the files the person picks in Google's own
+ * window, and no others. The profile scope stays because the plugin reads the
+ * profile after every sign-in, and a 401 there would drop the fresh token.
+ */
+const GIS_PICKED_FILES_SCOPE =
+    'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/userinfo.profile'
+
+/**
+ * Until when a plugin holds a sign-in given for picked files. A token from
+ * anywhere else (a tab that signed in under the wide scope before the setting
+ * was turned on) is never reused: one fresh consent, instead of a window that
+ * opens on a token it may refuse.
+ */
+const pickedFilesGrants = new WeakMap<DrivePlugin, number>()
 
 /**
  * The auth outcomes a person can tell apart, as a flat UiTranslations key the
@@ -162,7 +180,8 @@ export class DriveBrowserController {
         if (!plugin) return
         this.plugin = plugin
 
-        this.restore(plugin)
+        // Picked files only: there is no list of ours to restore into.
+        if (!this.pickedFilesOnly()) this.restore(plugin)
         this.unsubs.push(this.bindEvents())
 
         if (this.descriptor.auth === 'gis') {
@@ -338,6 +357,60 @@ export class DriveBrowserController {
         }
     }
 
+    // ── Picked files only (Google's own window) ──────────────────
+
+    private googleConfig(): GoogleDriveConfigLike {
+        return this.plugin?.getConfig?.() ?? {}
+    }
+
+    private pickedFilesOnly(): boolean {
+        return (
+            this.descriptor.auth === 'gis' &&
+            this.googleConfig().pickedFilesOnly === true
+        )
+    }
+
+    /**
+     * Opens Google's window on the plugin's token and hands over what was
+     * picked. `state.token` stays unset until there is something to download:
+     * the views show their sign-in prompt without it and the file list with it,
+     * and under this scope the list would be empty.
+     */
+    private async pickFiles(plugin: DrivePlugin): Promise<void> {
+        const token = plugin.getAccessToken()
+        if (!token) return
+        const cfg = this.googleConfig()
+        try {
+            const picked = await pickGoogleFiles({
+                token,
+                apiKey: cfg.apiKey ?? '',
+                appId: cfg.appId ?? '',
+                sharedDrives: cfg.sharedDrives === true,
+                multiple: this.core.options.limit !== 1,
+            })
+            // The view was closed while the window was open.
+            if (this.plugin !== plugin) return
+            if (picked.length > 0) {
+                this.setState({
+                    token: { access_token: token, expires_in: 3600 },
+                    showLoader: true,
+                })
+            }
+            await this.downloadAndClose(picked)
+        } catch (err) {
+            // upup-catch: the prompt returns with the reason; a download failure
+            // has already put the plugin's own message there.
+            const message = err instanceof Error ? err.message : String(err)
+            pickedFilesGrants.delete(plugin)
+            this.setState({
+                token: undefined,
+                error: this.state.error ?? { message, action: 'pick' },
+            })
+        } finally {
+            this.setState({ showLoader: false })
+        }
+    }
+
     // ── Auth ─────────────────────────────────────────────────────
 
     private async initGis(plugin: DrivePlugin): Promise<void> {
@@ -355,7 +428,27 @@ export class DriveBrowserController {
             })
             return
         }
-        if (plugin.isAuthenticated()) {
+        const pickedFilesOnly = this.pickedFilesOnly()
+        if (pickedFilesOnly) {
+            // Loaded before the prompt shows, so the window opens right after consent.
+            try {
+                await Promise.all([
+                    loadGoogleIdentityServices(),
+                    loadGooglePicker(),
+                ])
+            } catch (err) {
+                // upup-catch: same dead-end symptom as the two below, said in the view.
+                this.setState({
+                    isAuthReady: true,
+                    error: {
+                        message:
+                            err instanceof Error ? err.message : String(err),
+                        action: 'init',
+                    },
+                })
+                return
+            }
+        } else if (plugin.isAuthenticated()) {
             this.setState({ isAuthReady: true })
             return
         }
@@ -385,10 +478,24 @@ export class DriveBrowserController {
         }
         this.tokenClient = google.accounts.oauth2.initTokenClient({
             client_id: cfg.clientId,
-            scope: GIS_SCOPE,
+            scope: pickedFilesOnly ? GIS_PICKED_FILES_SCOPE : GIS_SCOPE,
             ux_mode: 'popup',
             callback: (tokenResponse: GisTokenResponse) => {
                 if (tokenResponse.error) return
+                if (pickedFilesOnly) {
+                    this.setState({ authCancelled: false })
+                    pickedFilesGrants.set(
+                        plugin,
+                        Date.now() + (tokenResponse.expires_in - 60) * 1000,
+                    )
+                    void plugin
+                        .authenticate?.(
+                            tokenResponse.access_token,
+                            tokenResponse.expires_in,
+                        )
+                        .then(() => this.pickFiles(plugin))
+                    return
+                }
                 this.setState({
                     authCancelled: false,
                     token: {
@@ -413,9 +520,26 @@ export class DriveBrowserController {
         this.setState({ isAuthReady: true })
     }
 
+    private requestGoogleAccess(): void {
+        const plugin = this.plugin
+        if (plugin && this.pickedFilesOnly()) {
+            this.setState({ error: undefined })
+            // A second file needs no second consent while the first one is valid.
+            if (
+                this.tokenClient &&
+                plugin.isAuthenticated() &&
+                (pickedFilesGrants.get(plugin) ?? 0) > Date.now()
+            ) {
+                void this.pickFiles(plugin)
+                return
+            }
+        }
+        this.tokenClient?.requestAccessToken({})
+    }
+
     signIn(): void {
         if (this.descriptor.auth === 'gis') {
-            this.tokenClient?.requestAccessToken({})
+            this.requestGoogleAccess()
         } else {
             void this.runPopupAuth()
         }
@@ -424,7 +548,7 @@ export class DriveBrowserController {
     retryAuth(): void {
         if (this.descriptor.auth === 'gis') {
             this.setState({ authCancelled: false })
-            this.tokenClient?.requestAccessToken({})
+            this.requestGoogleAccess()
         } else {
             void this.runPopupAuth()
         }
