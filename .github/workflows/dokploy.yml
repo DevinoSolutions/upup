@@ -20,7 +20,8 @@
 # playground inline their NEXT_PUBLIC_* values at build time, so dev and prod are DIFFERENT images of the same commit. The values are
 # public client values (they ship in the browser bundle), which is why they are repository VARIABLES and not secrets: PROD_NEXT_PUBLIC_*
 # for master and DEV_NEXT_PUBLIC_* for everything else. They are repository variables, not GitHub Environment variables, because a job
-# that names an environment creates a GitHub Deployment (three per run for the build legs). NEXT_PUBLIC_BASE_URL is required, the others
+# that names an environment creates a GitHub Deployment (three per run for the build legs). NEXT_PUBLIC_BASE_URL is required, and so is
+# NEXT_PUBLIC_GOOGLE_ANALYTICS_ID for production (dev has none, so test visits stay out of the property). The others
 # build as an empty argument when unset (the compose file's `${VAR:-}`). WHEN A NEXT_PUBLIC_* VALUE CHANGES IN THE DOKPLOY ENVIRONMENT TAB,
 # CHANGE THE SAME PROD_/DEV_ VARIABLE TOO, or the next build keeps the old value. Runtime secrets (S3_*, drive client secrets,
 # OPENROUTER_API_KEY, ...) never appear here: they stay in the Dokploy Environment tab. The packages must be PUBLIC (Settings of each
@@ -146,6 +147,10 @@ jobs:
                       case "${value}" in *$'\n'*|*$'\r'*) echo "::error::variable ${prefix}${name} is not a single line" >&2; exit 1 ;; esac
                       if [ "${name}" = "NEXT_PUBLIC_BASE_URL" ] && [ -z "${value}" ]; then
                         echo "::error::the repository variable ${prefix}NEXT_PUBLIC_BASE_URL is not defined" >&2; exit 1
+                      fi
+                      # Without it the site builds and runs but reports no visits to Google Analytics, and nothing says so.
+                      if [ "${prefix}${name}" = "PROD_NEXT_PUBLIC_GOOGLE_ANALYTICS_ID" ] && [ -z "${value}" ]; then
+                        echo "::error::the repository variable ${prefix}${name} is not defined" >&2; exit 1
                       fi
                       [ -z "${value}" ] || set_names+=("${name}")
                       echo "${name}=${value}"

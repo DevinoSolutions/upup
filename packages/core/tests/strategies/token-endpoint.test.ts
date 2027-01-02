@@ -378,3 +378,35 @@ describe('TokenEndpointCredentials — endpoint error body', () => {
         expect(err.code).toBe('AccessDenied')
     })
 })
+
+describe('TokenEndpointCredentials — header function', () => {
+    afterEach(() => {
+        vi.unstubAllGlobals()
+    })
+
+    it('calls the header function before each request and sends what it returns', async () => {
+        const fetchMock = vi.fn(
+            async () =>
+                new Response(
+                    JSON.stringify({ key: 'k', uploadUrl: 'u', expiresIn: 60 }),
+                    { status: 200 },
+                ),
+        )
+        vi.stubGlobal('fetch', fetchMock)
+        let token = 0
+        const creds = new TokenEndpointCredentials({
+            url: 'https://example.com/presign',
+            headers: async () => ({ Authorization: `Bearer ${++token}` }),
+        })
+
+        await creds.getPresignedUrl(FILE_META)
+        await creds.getPresignedUrl(FILE_META)
+
+        const sent = fetchMock.mock.calls.map(
+            call =>
+                (call as unknown as [string, FetchCallOpts])[1].headers
+                    .Authorization,
+        )
+        expect(sent).toEqual(['Bearer 1', 'Bearer 2'])
+    })
+})

@@ -143,6 +143,26 @@ describe('ServerCredentials', () => {
         })
     })
 
+    describe('an HTML error page instead of an answer', () => {
+        it('reports the status, not the markup (wrong serverUrl, proxy 502)', async () => {
+            mockFetch.mockResolvedValueOnce({
+                ok: false,
+                status: 502,
+                statusText: 'Bad Gateway',
+                text: () =>
+                    Promise.resolve(
+                        '<html><body>502 Bad Gateway</body></html>',
+                    ),
+            })
+
+            const err = await strategy
+                .getPresignedUrl({ name: 'f', size: 1, type: 't' })
+                .catch(e => e)
+            expect(err.message).toBe('Upload server answered 502 Bad Gateway')
+            expect(err.status).toBe(502)
+        })
+    })
+
     describe('initMultipartUpload', () => {
         it('POSTs to /multipart/init with file metadata', async () => {
             const initResult = {

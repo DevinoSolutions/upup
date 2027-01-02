@@ -28,15 +28,22 @@ export function resolveUploadConfig(
 ): ResolvedUploadConfig {
     const tusOptions =
         options.resumable?.protocol === 'tus' ? options.resumable : null
+    const customStrategy = options.uploadStrategy ?? null
     const configuredTargetCount = [
         options.uploadEndpoint,
         options.serverUrl,
         tusOptions?.endpoint,
+        customStrategy,
     ].filter(Boolean).length
 
-    if (configuredTargetCount > 1) {
+    // A custom strategy owns the whole transfer, a multipart resumable config
+    // would never run.
+    if (
+        configuredTargetCount > 1 ||
+        (customStrategy && options.resumable?.protocol === 'multipart')
+    ) {
         throw new UpupConfigError(
-            'Configure exactly one upload target: uploadEndpoint, serverUrl, or resumable.protocol="tus" with endpoint.',
+            'Configure exactly one upload target: uploadEndpoint, serverUrl, uploadStrategy, or resumable.protocol="tus" with endpoint.',
             'AMBIGUOUS_UPLOAD_TARGET',
         )
     }
@@ -48,11 +55,16 @@ export function resolveUploadConfig(
         : options.uploadEndpoint
           ? new TokenEndpointCredentials({
                 url: options.uploadEndpoint,
+                ...(options.uploadEndpointHeaders !== undefined
+                    ? { headers: options.uploadEndpointHeaders }
+                    : {}),
             })
           : {
                 getPresignedUrl: () => {
                     throw new UpupConfigError(
-                        'Tus uploads do not use presigned upload URLs.',
+                        customStrategy
+                            ? 'Custom upload strategies do not use presigned upload URLs.'
+                            : 'Tus uploads do not use presigned upload URLs.',
                     )
                 },
             }
@@ -85,6 +97,9 @@ export function resolveUploadConfig(
         credentials,
         uploadStrategy: directUpload,
         resolveUploadStrategy: file => {
+            if (customStrategy) {
+                return { uploadStrategy: customStrategy, presign: false }
+            }
             if (tusUpload) {
                 return { uploadStrategy: tusUpload, presign: false }
             }

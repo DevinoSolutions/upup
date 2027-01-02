@@ -1,6 +1,6 @@
 ---
 title: Headless File Uploader for React and JavaScript
-description: "Headless file uploader for React and JavaScript: the useUpupUpload hook, UpupCore driven directly, and the webWorker, HEIC and resumable opt-ins."
+description: 'Headless file uploader for React and JavaScript: the useUpupUpload hook, UpupCore driven directly, and the webWorker, HEIC and resumable opt-ins.'
 ---
 
 The upup UI is optional. Under it sits a framework-agnostic engine —
@@ -100,7 +100,9 @@ Every getter takes an optional overrides object and merges it by one rule:
 ```tsx
 <div {...getRootProps({ className: 'ring-2', 'aria-describedby': 'hint' })}>
     <input {...getInputProps({ style: { position: 'absolute' } })} />
-    <div {...getDropzoneProps({ className: 'zone', onDrop: analytics.track })} />
+    <div
+        {...getDropzoneProps({ className: 'zone', onDrop: analytics.track })}
+    />
 </div>
 ```
 
@@ -111,11 +113,11 @@ Every getter takes an optional overrides object and merges it by one rule:
    the values derived from live uploader state, plus the ones without which the
    element stops working as an uploader element:
 
-| Getter               | Getter-owned keys                                                                |
-| -------------------- | -------------------------------------------------------------------------------- |
-| `getRootProps()`     | `aria-busy` (tracks upload status)                                               |
-| `getDropzoneProps()` | `aria-dropeffect` (tracks drag state)                                            |
-| `getInputProps()`    | `type`, `multiple`, `accept`, `style.display`                                    |
+| Getter               | Getter-owned keys                             |
+| -------------------- | --------------------------------------------- |
+| `getRootProps()`     | `aria-busy` (tracks upload status)            |
+| `getDropzoneProps()` | `aria-dropeffect` (tracks drag state)         |
+| `getInputProps()`    | `type`, `multiple`, `accept`, `style.display` |
 
 3. **Event handlers are composed, never replaced.** The getter's own handler
    runs first, then yours — pass `onDrop`, `onDragOver`, `onDragLeave`,
@@ -145,7 +147,9 @@ uploader: `uploadEndpoint`, `serverUrl`, `provider`, `mode`, `metadata`,
 > **File limits at the engine level.** The visual `<UpupUploader maxFiles={5}>`
 > prop maps to the core option `limit`. In the headless hook you set `limit`
 > (a number), and `maxFileSize` / `minFileSize` as `{ size, unit }` objects
-> (e.g. `{ size: 25, unit: 'MB' }`), not a plain number.
+> (e.g. `{ size: 25, unit: 'MB' }`), not a plain number. See
+> [Limit file size, type and number of uploads](/docs/guides/limit-file-size-and-type/)
+> for the full set.
 
 ## Driving `UpupCore` directly
 
@@ -196,6 +200,60 @@ framework packages already do this for you.
 
 Building your own UI but want upup's tokens and dark-mode? Wrap it in
 [`UpupThemeProvider`](/docs/guides/theming/#headless-upupthemeprovider).
+
+### Upload with your own code
+
+`uploadStrategy` replaces the presigned PUT with your own function, for
+storage SDKs that upload from the browser with the user's session (Supabase,
+Firebase, Appwrite). It is the upload target: no presign request is made, and
+upup still drives the queue, retries, progress, pause and cancel.
+
+```ts
+import { UpupCore, type UploadFile } from '@useupup/core'
+
+const core = new UpupCore({
+    uploadStrategy: {
+        async upload(file, _credentials, { onProgress }) {
+            const { id, name } = file as UploadFile
+            const { data, error } = await supabase.storage
+                .from('uploads')
+                .upload(`${id}/${name}`, file, { upsert: true })
+            if (error) throw error
+            onProgress(file.size, file.size)
+            return { key: data.path }
+        },
+    },
+})
+```
+
+Report progress through `onProgress` and stop when `signal` aborts, if your SDK
+can stop an upload. If it can't, like this one, a file that is on its way when
+the person pauses is still stored and counts as uploaded. After a cancel it is
+stored too, but upup doesn't report it. The returned `key` becomes the file's
+`key`. `uploadStrategy` cannot be combined
+with `uploadEndpoint`, `serverUrl`, a tus endpoint or a multipart `resumable`
+config.
+
+Your function can run more than once for the same file: a failed upload is
+retried, and a paused file starts again from the beginning when it resumes. Use
+a path that is unique per file, and let a repeated upload replace the earlier
+one. In Supabase that is `upsert: true`, which needs `SELECT` and `UPDATE`
+policies on `storage.objects` next to the `INSERT` policy.
+
+The framework components take `uploadStrategy` and `uploadEndpointHeaders` as
+props too, so you do not need the headless core for this.
+
+Keeping a token endpoint instead? `uploadEndpointHeaders` sends headers with
+each `uploadEndpoint` request. Pass a function to read a fresh token every time:
+
+```ts
+new UpupCore({
+    uploadEndpoint: '/api/upload-token',
+    uploadEndpointHeaders: async () => ({
+        Authorization: `Bearer ${await getAccessToken()}`,
+    }),
+})
+```
 
 ### Headless in other frameworks
 

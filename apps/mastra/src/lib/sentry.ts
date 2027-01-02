@@ -1,5 +1,8 @@
 import * as Sentry from '@sentry/node'
 import { env } from './env.js'
+import { createSentryFilter } from './report-filter.js'
+
+const reports = createSentryFilter()
 
 /**
  * Installs the Sentry client. A FUNCTION the entry calls, never a module-level
@@ -19,6 +22,13 @@ export function initSentry(): boolean {
         // Never attach request bodies, IPs or cookies: the playground chat is
         // anonymous visitors' text.
         sendDefaultPii: false,
+        integrations: [
+            Sentry.httpIntegration({ maxIncomingRequestBodySize: 'none' }),
+        ],
+        beforeSend: reports.beforeSend,
+        beforeSendTransaction: reports.beforeSendTransaction,
+        beforeBreadcrumb: reports.beforeBreadcrumb,
     })
+    Sentry.getClient()?.on('createDsc', reports.cleanTraceName)
     return true
 }

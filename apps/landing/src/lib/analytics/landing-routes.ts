@@ -25,8 +25,9 @@ export const LANDING_FRAMEWORK_SLUGS = [
  * Where the cloud-drive sign-in popups land (`spec.redirectPath` of the
  * OneDrive / Dropbox / Box plugins in @useupup/core). The URL carries the
  * provider's one-time `code` and `state` until the opener reads it and closes
- * the popup, so PostHog never boots on these routes: a $pageview there would
- * copy the code into analytics. A unit test pins this list to the plugins.
+ * the popup, so neither PostHog nor Google Analytics loads on these routes: a
+ * page view there would copy the code into analytics. A unit test pins this
+ * list to the plugins.
  */
 export const OAUTH_REDIRECT_PATHS = [
     '/od_redirect',

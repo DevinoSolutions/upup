@@ -28,8 +28,10 @@ const config = {
 }
 
 describe('Next.js adapter', () => {
-    it('exposes all four HTTP verbs backed by the same handler', () => {
-        const { GET, POST, PUT, DELETE } = createUpupNextHandler(config)
+    it('exposes all five HTTP verbs backed by the same handler', () => {
+        const { GET, POST, PUT, DELETE, OPTIONS } =
+            createUpupNextHandler(config)
+        expect(typeof OPTIONS).toBe('function')
         expect(typeof GET).toBe('function')
         expect(typeof POST).toBe('function')
         expect(typeof PUT).toBe('function')

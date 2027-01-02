@@ -34,6 +34,9 @@ export type UploadFile = File & {
     relativePath?: string
     key?: string
     etag?: string
+    /** @internal The processing steps this file has been through, so that no run
+     *  sends it unprocessed or processes it twice. Set by the core. */
+    processedWith?: string
     /** @deprecated Use metadata.originalContentHash instead */
     fileHash?: string
     /** @deprecated Use metadata.checksum instead */

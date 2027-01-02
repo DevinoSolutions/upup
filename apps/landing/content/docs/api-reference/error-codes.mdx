@@ -228,7 +228,9 @@ The per-file checks run in a fixed order — type, then maximum size, then minim
 size — so the first violation reported for a file is the most specific one.
 `LIMIT_EXCEEDED` and `TOTAL_SIZE_EXCEEDED` are batch-level instead: they are
 raised once for the whole incoming batch, with `file` set to the first file in
-it rather than to a single offender.
+it rather than to a single offender. The
+[limits guide](/docs/guides/limit-file-size-and-type/) shows how to set each of
+these limits.
 
 `'BEFORE_FILE_ADDED_REJECTED'` is the reason reserved for a host application
 vetoing a file before it enters the selection. It is a bare string, not a
@@ -253,7 +255,8 @@ sentence your endpoint writes into a non-2xx body is what `onError` receives —
 you do not have to recover it from an HTTP status. When the body is empty,
 unreadable, or an HTML error page a reverse proxy wrote with no error code of
 its own, the message stays `Presign request failed: <status> <statusText>`, the
-wording that path has always thrown.
+wording that path has always thrown. In server mode the same cases read
+`Upload server answered <status> <statusText>`.
 
 ```typescript
 import { uploadErrorFromResponse } from '@useupup/core'

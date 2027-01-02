@@ -294,4 +294,74 @@ describe('UploadManager', () => {
         expect(onProgress).toHaveBeenCalledWith('f1', 50, 100)
         expect(onProgress).toHaveBeenCalledWith('f1', 100, 100)
     })
+
+    describe('abort or pause while the presign request is still running', () => {
+        function slowPresign() {
+            let release!: () => void
+            const gate = new Promise<void>(r => {
+                release = r
+            })
+            const getPresignedUrl = vi.fn(async () => {
+                await gate
+                return mockPresignedUrl
+            })
+            return {
+                release,
+                credentials: {
+                    getPresignedUrl,
+                } as unknown as CredentialStrategy,
+            }
+        }
+
+        it('does not start the upload when abort() lands before the presign answers', async () => {
+            const { release, credentials } = slowPresign()
+            const manager = makeManager({ credentials, maxRetries: 0 })
+
+            const run = manager.uploadAll([makeFile('f1', 'a.txt')])
+            await vi.waitFor(() =>
+                expect(credentials.getPresignedUrl).toHaveBeenCalled(),
+            )
+            manager.abort()
+            release()
+
+            await expect(run).rejects.toMatchObject({
+                name: 'UpupUploadBatchError',
+            })
+            expect(mockUploadStrategy.upload).not.toHaveBeenCalled()
+            expect(onFileComplete).not.toHaveBeenCalled()
+        })
+
+        it('does not start the upload when pause() lands before the presign answers', async () => {
+            const { release, credentials } = slowPresign()
+            const manager = makeManager({ credentials, maxRetries: 3 })
+
+            const run = manager.uploadAll([makeFile('f1', 'a.txt')])
+            await vi.waitFor(() =>
+                expect(credentials.getPresignedUrl).toHaveBeenCalled(),
+            )
+            manager.pause()
+            release()
+
+            await expect(run).rejects.toMatchObject({
+                name: 'UpupUploadBatchError',
+            })
+            expect(mockUploadStrategy.upload).not.toHaveBeenCalled()
+            // an aborted attempt is not retried
+            expect(credentials.getPresignedUrl).toHaveBeenCalledTimes(1)
+        })
+
+        it('still uploads when nothing aborts during a slow presign', async () => {
+            const { release, credentials } = slowPresign()
+            const manager = makeManager({ credentials })
+
+            const run = manager.uploadAll([makeFile('f1', 'a.txt')])
+            await vi.waitFor(() =>
+                expect(credentials.getPresignedUrl).toHaveBeenCalled(),
+            )
+            release()
+
+            await expect(run).resolves.toHaveLength(1)
+            expect(mockUploadStrategy.upload).toHaveBeenCalledTimes(1)
+        })
+    })
 })

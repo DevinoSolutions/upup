@@ -793,7 +793,8 @@ DrivePlugin`. All three popup providers now persist a token-expiry key and refre
   not, which would add three Deployments per run). The `NEXT_PUBLIC_*` build
   args are repository VARIABLES `PROD_NEXT_PUBLIC_*` (master) and
   `DEV_NEXT_PUBLIC_*` (everything else), all public client values
-  (`NEXT_PUBLIC_BASE_URL` required); when one changes in the Dokploy
+  (`NEXT_PUBLIC_BASE_URL` required; `PROD_NEXT_PUBLIC_GOOGLE_ANALYTICS_ID`
+  required too, dev deliberately has none); when one changes in the Dokploy
   Environment tab, change the matching `PROD_`/`DEV_` variable too, or the next
   build keeps the old value. The workflow passes each variable as its own
   `${{ vars.X }}` env reference (never `toJSON(vars)` — step env is printed in

@@ -32,6 +32,7 @@
         "frFR": "apps/landing/content/docs/api-reference/upupuploader/optional-props.mdx",
         "jaJP": "apps/landing/content/docs/localization.mdx",
         "koKR": "apps/landing/content/docs/localization.mdx",
+        "resolveAccept": "apps/landing/content/docs/guides/limit-file-size-and-type.mdx",
         "uploadErrorFromResponse": "apps/landing/content/docs/api-reference/error-codes.mdx",
         "zhCN": "apps/landing/content/docs/localization.mdx",
         "zhTW": "apps/landing/content/docs/localization.mdx"
@@ -55,6 +56,7 @@
         "UpupThemeProvider": "apps/landing/content/docs/guides/theming.mdx",
         "UpupUploader": "apps/landing/content/docs/api-reference/upupuploader/optional-props.mdx",
         "UpupValidationError": "apps/landing/content/docs/api-reference/error-codes.mdx",
+        "resolveAccept": "apps/landing/content/docs/guides/limit-file-size-and-type.mdx",
         "uploadErrorFromResponse": "apps/landing/content/docs/api-reference/error-codes.mdx",
         "useUploaderContext": "apps/landing/content/docs/quickstarts/preact.mdx",
         "useUploaderFiles": "apps/landing/content/docs/guides/headless.mdx",
@@ -172,6 +174,8 @@
         "theme": "apps/landing/content/docs/api-reference/upupuploader/optional-props.mdx",
         "thumbnailGenerator": "apps/landing/content/docs/api-reference/upupuploader/optional-props.mdx",
         "uploadEndpoint": "apps/landing/content/docs/api-reference/upupuploader/optional-props.mdx",
+        "uploadEndpointHeaders": "apps/landing/content/docs/api-reference/upupuploader/optional-props.mdx",
+        "uploadStrategy": "apps/landing/content/docs/api-reference/upupuploader/optional-props.mdx",
         "webWorker": "apps/landing/content/docs/api-reference/upupuploader/optional-props.mdx"
     },
     "contracts:CoreEvents": {

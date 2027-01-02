@@ -213,6 +213,8 @@ export class UpupStore {
             mode: p.mode,
             sources: p.sources,
             uploadEndpoint: p.uploadEndpoint,
+            uploadEndpointHeaders: p.uploadEndpointHeaders,
+            uploadStrategy: p.uploadStrategy,
             serverUrl: p.serverUrl,
             maxFiles: p.maxFiles,
             theme: p.theme,

@@ -73,6 +73,16 @@ Both surfaces — the headless core's `upload-error` event (full `Error`) and th
 React `onError` prop (message string) — plus wiring them into an error tracker
 are covered in [Error Monitoring](/docs/guides/error-monitoring/).
 
+## What the person sees
+
+When a run fails, the uploader shows the reason under the file list, after
+"Upload failed:". If your answer carries a `code`, it is shown too. The reason is
+the `error` text of your endpoint's JSON answer, or the message of the storage. Write
+that text for the person who uploads, for example
+`{ "error": "Files can be up to 10 MB" }`. If several files fail for different
+reasons, the uploader names up to three of them. An HTML error page is never
+shown; the HTTP status appears instead.
+
 ## Retry behavior
 
 Configure automatic retries with the [`maxRetries`](/docs/api-reference/upupuploader/optional-props/#maxretries) prop. Each file upload is retried up to that many times before it counts as a failure.

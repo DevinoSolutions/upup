@@ -561,6 +561,7 @@ export class MultipartUpload implements UploadStrategy {
                     body: xhr.responseText,
                     kind: 'storage',
                     operation: 'multipart-sign-part',
+                    ignoreErrorPageBody: true,
                 })
                 reject(err)
             })

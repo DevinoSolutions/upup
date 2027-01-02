@@ -160,6 +160,24 @@ describe('networkAware pause/resume', () => {
         core.destroy()
     })
 
+    it('back online before the presign request has ended: the upload resumes once it has', async () => {
+        const win = makeWindowStub()
+        const { core, failInflightFetches } = makeActiveCore(win)
+        await startUpload(core)
+
+        win.fire('offline')
+        win.fire('online')
+        // The interrupted run still waits for its presign answer.
+        await new Promise(resolve => setTimeout(resolve, 10))
+        expect(core.status).toBe(UploadStatus.PAUSED)
+
+        failInflightFetches()
+        await vi.waitFor(() => {
+            expect(core.status).toBe(UploadStatus.UPLOADING)
+        })
+        core.destroy()
+    })
+
     it('online never overrules a pause the user chose', async () => {
         const win = makeWindowStub()
         const { core } = makeActiveCore(win)
